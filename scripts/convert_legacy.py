@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Build-time converter: legacy-src/*.html -> ui/app/legacy/generated/*.ts
+Each page becomes a module exporting { html, css, init, docLinks }.
+No eval / new Function is used; scripts are embedded as real function bodies."""
+import re, json, os, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'legacy-src'); OUT = os.path.join(ROOT, 'ui/app/legacy/generated')
+os.makedirs(OUT, exist_ok=True)
+
+ROUTES = [  # (regex on old file name, route)
+ (r'dynatrace-logs-explorer-hub[^"\'`]*?\.html', '/'),
+ (r'aws-to-dynatrace[^"\'`]*?\.html', '/aws'),
+ (r'gcp-to-dynatrace[^"\'`]*?\.html', '/gcp'),
+ (r'azure-to-dynatrace[^"\'`]*?\.html', '/azure'),
+ (r'k8s-logs-to-dynatrace[^"\'`]*?\.html', '/kubernetes'),
+ (r'bindplane-explorer[^"\'`]*?\.html', '/bindplane'),
+ (r'openpipeline-explorer[^"\'`]*?\.html', '/openpipeline'),
+ (r'dynatrace-entity-model-explorer[^"\'`]*?\.html', '/entity-model'),
+]
+def reroute(s):
+    for rx, r in ROUTES: s = re.sub(rx, r, s)
+    return s
+
+VARS = {
+ '--bg':'var(--dt-colors-background-base-default)',
+ '--surface':'var(--dt-colors-background-container-neutral-default)',
+ '--fill':'var(--dt-colors-background-container-neutral-emphasized)',
+ '--fill-2':'var(--dt-colors-background-container-neutral-subdued)',
+ '--text':'var(--dt-colors-text-neutral-default)',
+ '--text-2':'var(--dt-colors-text-neutral-subdued)',
+ '--ink-2':'var(--dt-colors-text-neutral-default)',
+ '--line':'var(--dt-colors-border-neutral-default)',
+ '--line-2':'var(--dt-colors-border-neutral-subdued)',
+ '--accent':'var(--dt-colors-border-primary-default)',
+ '--accent-ink':'var(--dt-colors-text-primary-default)',
+ '--font':'var(--dt-typography-text-base-default-family)',
+ '--mono':'var(--dt-typography-code-base-default-family)',
+ '--r-card':'var(--dt-borders-radius-container-default)',
+}
+P = '.lg-root'
+def scope_sel(sel):
+    sel = sel.strip()
+    if not sel: return sel
+    if sel in (':root','html'): return P
+    sel = re.sub(r'^(?:html\s+)?body\b', P, sel)
+    if sel.startswith(P): return sel
+    return f'{P} {sel}'
+
+def split_top(css):
+    """yield (prelude, body) top-level blocks"""
+    i=0; n=len(css)
+    while i<n:
+        m = css.find('{', i)
+        if m<0: break
+        prelude = css[i:m]
+        d=1; j=m+1
+        while j<n and d:
+            if css[j]=='{': d+=1
+            elif css[j]=='}': d-=1
+            j+=1
+        yield prelude.strip(), css[m+1:j-1]
+        i=j
+
+def scope_css(css):
+    css = re.sub(r'/\*.*?\*/','',css,flags=re.S)
+    out=[]
+    for pre, body in split_top(css):
+        if pre.startswith('@media') or pre.startswith('@supports'):
+            out.append(f'{pre}{{{scope_css(body)}}}')
+        elif pre.startswith('@'):
+            out.append(f'{pre}{{{body}}}')
+        else:
+            sels = ','.join(scope_sel(s) for s in re.split(r',(?![^(]*\))', pre))
+            if ':root' in pre:
+                for k,v in VARS.items():
+                    body = re.sub(r'(?<![\w-])'+re.escape(k)+r':[^;}]+', f'{k}:{v}', body)
+            if re.search(r'(^|,)\s*body\s*(,|$|\{)', pre) or pre.strip()=='body':
+                body = body.replace('height:100vh','height:100%').replace('overflow:hidden','overflow:hidden')
+            out.append(f'{sels}{{{body}}}')
+    css = '\n'.join(out)
+    css = re.sub(r'background:\s*(#fff|#FFF|#ffffff|#FBFBFD)\b','background:var(--surface)',css)
+    css = re.sub(r'(?<![-\w])body\.rm','.lg-root.rm',css)
+    return css
+
+SHELL_OVERRIDE = """
+.lg-root{position:relative;height:100%;min-height:0;overflow:hidden;background:var(--bg);color:var(--text)}
+.lg-root .app{position:relative;inset:auto;height:100%;border-radius:0;box-shadow:none;background:var(--surface)}
+.lg-root .hub{height:100%;overflow-y:auto}
+.lg-root .side{z-index:5}
+.lg-root.rm *,.lg-root.rm *::before,.lg-root.rm *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important}
+"""
+
+def convert(slug):
+    b = open(os.path.join(SRC, slug+'.html'), encoding='utf-8').read()
+    css = re.search(r'<style[^>]*>(.*?)</style>', b, re.S).group(1)
+    body = b[b.index('<body'):]
+    body = body[body.index('>')+1:]
+    si = body.rindex('<script')
+    script = re.search(r'<script[^>]*>(.*?)</script>', body[si:], re.S).group(1)
+    html = body[:si]
+    html = re.sub(r'<a[^>]*class="[^"]*home-btn[^"]*"[^>]*>.*?</a>', '', html, flags=re.S)
+    html = re.sub(r'<span>Part of the <a href="[^"]*">[^<]*</a></span>', '', html)
+    html = re.sub(r'<!--.*?-->','',html,flags=re.S)
+    html = reroute(html); script = reroute(script)
+    script = script.replace('document.body', '__root')
+    css = scope_css(css) + SHELL_OVERRIDE
+    docs = sorted(set(re.findall(r'https://docs\.dynatrace\.com[^\s"\'`<>)\\]+', html+script)))
+    docs = [d.rstrip('.,;') for d in docs if '{' not in d and '$' not in d]
+    ts = ['// @ts-nocheck', '// GENERATED by scripts/convert_legacy.py from legacy-src/%s.html - do not edit.' % slug,
+          'export const html = %s;' % json.dumps(html),
+          'export const css = %s;' % json.dumps(css),
+          'export const docLinks: string[] = %s;' % json.dumps(docs),
+          'export function init(__root, document, window, setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame) {',
+          script, '}', '']
+    open(os.path.join(OUT, slug+'.ts'),'w',encoding='utf-8').write('\n'.join(ts))
+    print(slug, len(html), len(css), len(docs), 'docs', 'document.body left:', 'document.body' in script)
+    return docs
+
+alld=set()
+for s in ['hub','aws','gcp','azure','kubernetes','bindplane','openpipeline','entity-model']:
+    alld.update(convert(s))
+open(os.path.join(OUT,'docUrls.ts'),'w').write('export const DOC_URLS: string[] = %s;\n' % json.dumps(sorted(alld),indent=1))
+print('total unique docs urls', len(alld))

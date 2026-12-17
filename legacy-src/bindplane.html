@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Bindplane Telemetry Explorer · v11</title>
+<style>
+:root{
+  --bg:#F2F2F4;--surface:#fff;--fill:#EDEDF0;--fill-2:#F2F2F4;--text:#1D1D1F;--text-2:#6E6E73;--ink-2:#3A3A3C;
+  --line:#E5E5EA;--line-2:#EDEDF0;--accent:#1496FF;--accent-ink:#0A6FD1;
+  --cs-purple:#8E4FBF;--cs-pink:#D86FB0;--cs-grey:#7A7A80;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(30,40,80,.07);--shadow-soft:0 1px 2px rgba(0,0,0,.05),0 4px 12px rgba(30,40,80,.06);
+  --r-card:22px;--r-pill:999px;--ease:cubic-bezier(.2,.8,.2,1);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --grad:linear-gradient(90deg,var(--cs-purple),var(--cs-pink) 45%,var(--accent));
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased;height:100vh;overflow:hidden}
+a{color:var(--accent-ink);text-decoration:none}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:8px}
+.ii{width:18px;height:18px;vertical-align:-3px;margin-right:6px;flex:none}
+.ii.lg{width:32px;height:32px;vertical-align:-6px;margin-right:10px}
+.page{padding:32px 0 40px;animation:pgIn .5s var(--ease) both}
+.page[hidden]{display:none}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.eyebrow{font:650 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--cs-purple);margin-bottom:12px}
+h1{font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px}
+h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(22px,2.8vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+h3{font-size:17px;letter-spacing:-.01em;margin:0 0 6px}
+.lead{font-size:18px;color:var(--text-2);max-width:780px;margin:0 0 26px}
+.muted{color:var(--text-2)}
+.card{background:var(--surface);border:1px solid #EEEEF1;border-radius:var(--r-card);box-shadow:var(--shadow);padding:24px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1000px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.section{margin-top:40px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-pill);font:650 12px var(--font);background:var(--fill);color:var(--ink-2)}
+.pill.p{background:#F3EAFB;color:#6B2FA0}.pill.b{background:#EAF3FF;color:var(--accent-ink)}.pill.t{background:#E3F7F2;color:#047A65}.pill.o{background:#FFF1E3;color:#B05B07}.pill.r{background:#FDE8EF;color:#B0124A}
+.icn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--fill-2);margin-bottom:12px}
+.icn svg{width:22px;height:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font:600 14px var(--font);color:var(--text);cursor:pointer;transition:background .2s}
+.btn:hover{background:var(--fill-2)}.btn.pri{background:var(--text);color:#fff;border-color:var(--text)}.btn.pri:hover{background:#000}
+.btn.sm{height:32px;padding:0 13px;font-size:13px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--fill);border-radius:var(--r-pill)}
+.seg button{height:36px;padding:0 14px;border:0;background:transparent;border-radius:var(--r-pill);font:600 13.5px var(--font);color:var(--ink-2);cursor:pointer;display:inline-flex;align-items:center}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:var(--shadow-soft)}
+.kpi .n{font-size:30px;font-weight:750;letter-spacing:-.03em}
+.kpi .l{color:var(--text-2);font-size:13.5px}
+svg text{font-family:var(--font)}
+.flow{stroke-dasharray:5 7;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.pulse{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.9}}
+.spin{animation:spin 8s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.req{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line-2);font-size:14.5px}
+.req:first-of-type{border-top:0}
+.req>b{flex:none;width:22px;color:var(--cs-purple)}
+.arch{position:relative}
+.arch svg{width:100%;height:auto;display:block}
+.arch-ov{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.node{cursor:pointer}
+.node rect{transition:stroke-width .2s,filter .2s}
+.node:hover>rect:first-child,.node.on>rect:first-child{stroke-width:2.5;filter:drop-shadow(0 6px 14px rgba(60,40,140,.18))}
+.node.hit>rect:first-child{stroke-width:3.5;filter:drop-shadow(0 0 10px rgba(142,79,191,.45))}
+.arch.dim .node:not(.on){opacity:.35}
+.arch.dim .lk:not(.on){opacity:.08}
+.lk{transition:opacity .3s}
+.mgl{opacity:.38}
+.arch .mgl.on{opacity:.75}
+#archPk{transition:opacity .4s}
+.arch.playing #archPk{opacity:.15}
+.stgr rect{transition:fill .25s,stroke .25s}.stgr text{transition:fill .25s}
+.stgr.on rect{fill:#8E4FBF;stroke:#8E4FBF}.stgr.on text{fill:#fff}
+.stgr.pii rect{fill:#FFF5F6;stroke:#F4B8C8}.stgr.pii text{fill:#B0124A}
+.stgr.pii.on rect{fill:#E0245E;stroke:#E0245E}.stgr.pii.on text{fill:#fff}
+.bin rect{transition:stroke .25s,fill .25s}.bin.hit rect{stroke:#E0245E;fill:#FFF1F4}
+.detail{margin-top:16px;min-height:96px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text-2);margin-top:12px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend i.dot{height:0;border-top:2px dotted}
+.uc-layout{display:grid;grid-template-columns:280px 1fr;gap:20px}
+@media(max-width:1000px){.uc-layout{grid-template-columns:1fr}}
+.uc-list{display:flex;flex-direction:column;gap:6px}
+.uc-list button{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid transparent;background:transparent;font:600 14.5px var(--font);color:var(--ink-2);cursor:pointer}
+.uc-list button:hover{background:#fff}
+.uc-list button[aria-selected="true"]{background:#fff;border-color:var(--line);box-shadow:var(--shadow-soft);color:var(--text)}
+.uc-list .num{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--fill);font:700 13px var(--font);flex:none}
+.uc-list button[aria-selected="true"] .num{background:var(--grad);color:#fff}
+.stagebox{background:linear-gradient(180deg,#FBFAFE,#F4F6FB);border:1px solid var(--line-2);border-radius:18px;padding:14px;margin:14px 0}
+.stagebox svg{width:100%;height:auto;display:block}
+.ev{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.logline{font:12.5px/1.7 var(--mono);background:#16161A;color:#D7D7DE;border-radius:14px;padding:14px 16px;overflow-x:auto;white-space:pre}
+.logline .k{color:#8AB4FF}.logline .s{color:#FFB86B}.logline .m{color:#7EE2C5}.logline .x{color:#FF6B9A;text-decoration:line-through}
+.sec-grid .card h3{display:flex;gap:10px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:12px 14px;border-top:1px solid var(--line-2);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);border-top:0}
+td:first-child{font-weight:650;white-space:nowrap}
+.tbl{overflow-x:auto}
+.ck-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.bar{height:10px;background:var(--fill);border-radius:99px;overflow:hidden;width:260px;max-width:100%}
+.bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .5s var(--ease)}
+.ck label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:14.5px;cursor:pointer;border-top:1px solid var(--line-2)}
+.ck label:first-of-type{border-top:0}
+.ck input{width:18px;height:18px;accent-color:var(--cs-purple);margin-top:2px;flex:none}
+.ck input:checked+span{color:var(--text-2);text-decoration:line-through}
+.team .who{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.av{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:99px;background:var(--fill-2);font-size:13.5px;font-weight:600}
+.av i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--font);color:#fff;font-style:normal;background:var(--grad)}
+.gap{border-left:4px solid #F28C28}
+.foot{margin:48px 0 24px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--text-2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.vol{display:flex;align-items:flex-end;gap:24px;height:170px;padding:10px 0}
+.vol .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.vol .b{width:100%;max-width:120px;border-radius:12px 12px 6px 6px;transition:height 1s var(--ease)}
+.app{position:fixed;inset:12px;background:#FBFBFD;border-radius:24px;box-shadow:0 0 0 1px rgba(0,0,0,.03),0 30px 70px rgba(0,0,0,.07);display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
+.side{position:relative;display:flex;flex-direction:column;padding:26px 16px 20px 18px;overflow-y:auto;scrollbar-width:none}
+.side::after{content:"";position:absolute;top:26px;bottom:0;right:0;width:1px;background:var(--line-2)}
+.brand{padding:2px 10px 0;display:flex;flex-direction:column;gap:6px}
+.brand .bpw{display:flex;align-items:center;gap:9px;font-weight:750;font-size:19px;letter-spacing:-.02em}
+.brand .by{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}
+.cust{margin:20px 2px 18px;padding:14px;border-radius:16px;background:#F3F3F5}
+.cust .lg{display:flex;align-items:center;gap:8px}
+.cust .lg span{color:var(--cs-grey);font-style:italic;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:-.01em}
+.cust .k{font-size:10.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin-top:8px}
+.cust .d{font-size:12.5px;color:var(--text-2);margin-top:2px}
+.ngroup{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);padding:14px 12px 6px}
+.ngroup svg{width:13px;height:13px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:42px;padding:5px 10px;border-radius:13px;color:var(--ink-2);cursor:pointer;transition:background .2s;font-size:14.5px}
+.nav a:hover{background:var(--fill-2)}
+.nav a .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--text-2);flex:none;transition:all .25s}
+.nav a .nis{margin-left:auto;display:flex;gap:4px;align-items:center}
+.nav a .ni{width:16px;height:16px;flex:none}
+.nav a .nd{width:7px;height:7px;border-radius:50%;background:#F28C28;flex:none;display:none}
+.nav a.has-notes .nd{display:block}
+.nav a.seen .n{background:var(--fill);border-color:transparent;color:var(--ink-2)}
+.nav a.active{background:var(--fill);color:var(--text);font-weight:600}
+.nav a.active .n{background:var(--text);color:#fff;border-color:transparent}
+.side-foot{margin-top:auto;padding:16px 10px 0;font-size:12px;color:var(--text-2);display:flex;flex-direction:column;gap:10px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink-2)}
+.switch{position:relative;width:44px;height:26px;border-radius:999px;border:0;background:#D1D1D6;flex:none;padding:0;cursor:pointer;transition:background .25s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s var(--ease)}
+.switch[aria-checked="true"]{background:var(--cs-purple)}.switch[aria-checked="true"]::after{transform:translateX(18px)}
+.main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.topbar{flex:none;min-height:74px;display:flex;align-items:center;gap:14px;padding:14px 32px 12px 40px;position:relative;flex-wrap:wrap}
+.topbar::after{content:"";position:absolute;left:40px;right:32px;bottom:0;height:1px;background:var(--line-2)}
+.tb-title{flex:1;min-width:0}
+.tb-title h1{font-size:16px;font-weight:650;letter-spacing:-.01em;line-height:1.3;margin:0;display:flex;align-items:center;flex-wrap:wrap}
+.tb-title h1 .sep{color:#C7C7CC;font-weight:400;margin:0 8px}
+.tb-title .sub{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13px;color:var(--text-2)}
+.content{flex:1;overflow-y:auto}
+.content .inner{max-width:1140px;margin:0 auto;padding:0 40px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.menu-btn{display:none}
+@media(max-width:960px){
+ .app{inset:0;border-radius:0;grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 auto 0 0;width:290px;z-index:40;background:#FBFBFD;transform:translateX(-100%);transition:transform .3s var(--ease);box-shadow:0 0 40px rgba(0,0,0,.15)}
+ .side.open{transform:none}
+ .menu-btn{display:inline-flex}#printBtn{display:none}
+ .topbar{padding:12px 18px}.topbar::after{left:18px;right:18px}
+ .content .inner{padding:0 18px}
+}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:30}
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important}
+.hero-cols{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:start;margin-bottom:22px}
+@media(max-width:1000px){.hero-cols{grid-template-columns:1fr}}
+.hero-lead{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:0 0 10px}
+.analogy{padding:12px 14px;border-radius:14px;background:#F7F1FE;color:#5B2DB0;font-size:14.5px;margin:0}
+.trust{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.trust li{display:flex;gap:12px;padding:12px 14px;border-radius:16px;background:#fff;border:1px solid var(--line-2);box-shadow:var(--shadow-soft)}
+.trust .di{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#F3EAFB;color:#7B3FB0;flex:none;font-size:16px;font-weight:700}
+.trust b{display:block;font-size:14.5px}.trust span{font-size:13.5px;color:var(--text-2)}
+.pipe-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 4px 10px}
+.pipe-head .t{font-weight:700;display:flex;align-items:center}.pipe-head .sp{flex:1}.pipe-head .note{font-size:12.5px;color:var(--text-2)}
+.stg{cursor:pointer}.stg circle{transition:fill .25s,stroke .25s}
+.stg:hover circle,.stg.on circle{fill:#F3EAFB;stroke:#8E4FBF}
+.caption{display:flex;gap:8px;align-items:flex-start;margin:10px 4px 0;font-size:14px;color:var(--ink-2);min-height:42px}
+.caption::before{content:"i";flex:none;width:18px;height:18px;border-radius:50%;background:#EAF3FF;color:var(--accent-ink);font:700 11px/18px var(--font);text-align:center;margin-top:1px}
+.chal-grid{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.chal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.chal-grid{grid-template-columns:1fr}}
+.chal-grid li{padding:14px;border-radius:16px;border:1px solid var(--line-2);background:#fff;animation:pgIn .4s var(--ease) both}
+.chal-grid li b{display:block;font-size:14.5px;margin-bottom:3px}
+.chal-grid li span{font-size:13.5px;color:var(--text-2)}
+.chal-grid.bad li{border-left:3px solid #E0245E}.chal-grid.good li{border-left:3px solid #00A88C}
+.stagecard{border-radius:24px;background:#fff;border:1px solid #EEEEF1;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.stagecard.hero-anim{height:clamp(440px,calc(100vh - 330px),600px)}
+.es-head{position:relative;display:flex;align-items:center;gap:12px;padding:16px 18px 10px;flex-wrap:wrap}
+.es-head .spacer{flex:1}.es-head .note{font-size:12.5px;color:var(--text-2)}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink-2);font-size:13px}
+.es-cap2{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:650;letter-spacing:-.01em;margin:0;min-width:0}
+.es-cap2 i{width:9px;height:9px;border-radius:50%;background:#C7C7CC;flex:none;transition:background .4s}
+.es-cap2.with i{background:var(--grad)}
+.es-timer{position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:1px;overflow:hidden}
+.es-timer i{display:block;height:100%;width:0;background:var(--grad);opacity:.55}
+.es-timer i.run{animation:esTimer 5s linear forwards}
+@keyframes esTimer{from{width:0}to{width:100%}}
+.estate{position:relative;flex:1;min-height:0}
+.es-bg{position:absolute;inset:0;background:radial-gradient(40% 55% at 50% 48%,rgba(142,79,191,.08),transparent 70%),linear-gradient(180deg,#FFFFFF,#F6F7FA)}
+.estate canvas{position:absolute;inset:0;z-index:2}
+.es-layer{position:absolute;inset:0;z-index:3;pointer-events:none}
+.es-src,.es-dst{position:absolute;transform:translateY(-50%);height:30px;border-radius:15px;background:#fff;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font-size:12.5px;font-weight:600;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 16px rgba(30,40,80,.10);white-space:nowrap;overflow:hidden}
+.es-src .sd{width:7px;height:7px;border-radius:50%;background:#B8B8BE;flex:none}
+.es-dst svg{width:18px;height:18px;flex:none}
+.es-src span,.es-dst span{overflow:hidden;text-overflow:ellipsis}
+.es-hub{position:absolute;z-index:1;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.6));border:1px solid #fff;box-shadow:0 0 0 1px rgba(142,79,191,.18),0 20px 50px rgba(91,45,176,.16);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px 8px 12px;transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.es-hub .hb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:750}
+.es-hub small{font-size:10px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);text-align:center;line-height:1.3}
+.es-cost{position:absolute;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:12px;background:rgba(255,255,255,.92);border:1px solid #FFD9D6;box-shadow:0 4px 14px rgba(255,69,58,.10);font-size:12px;font-weight:600;color:#8A1F17;line-height:1.3;transition:border-color .5s,color .5s}
+.es-coin{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:750;color:#fff;background:#FF453A;transition:background .5s}
+.es-coin.tick{animation:esTick .7s var(--ease)}
+@keyframes esTick{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+.es-cost.with{border-color:#CDEFE7;color:#00664F}.es-cost.with .es-coin{background:#00A88C}
+@media(max-width:620px){.es-cost{display:none}}
+.es-foot{padding:12px 18px 14px;border-top:1px solid var(--line-2);font-size:15px;font-weight:600;color:var(--ink-2);text-align:center;margin:0}
+.es-legend{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;font-size:12.5px;color:var(--text-2);padding:0 18px 12px}
+.es-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.says{display:inline-flex;align-items:center;font-size:13.5px;color:#B05B07;background:#FFF1E3;border-radius:99px;padding:5px 12px;margin:0 0 10px}
+.ctrl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.ctrl-bar .lab{font-size:13px;font-weight:650;color:var(--text-2)}
+.ctrl-bar .sp{flex:1}.ctrl-bar .note{font-size:12.5px;color:var(--text-2)}
+.spk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:600 10.5px/1 var(--mono);padding:5px 8px;border-radius:8px;background:#fff;color:var(--ink-2);border:1px solid #E7E8EE;border-left:3px solid var(--c);box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 16px rgba(30,40,80,.16);white-space:nowrap;z-index:3}
+.spk.drop{opacity:.75;text-decoration:line-through;border-left-color:#E0245E}
+.spk .raw{color:#E0245E;font-weight:700}.spk .msk{color:#00A88C;font-weight:700}
+.spk .fx{position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--font);animation:pgIn .3s var(--ease) both}
+.bd{display:inline-flex;align-items:center;gap:4px;font:650 11px/1 var(--font);padding:5px 8px;border-radius:7px;background:#F3EAFB;color:#5B2DB0;white-space:nowrap}
+.bd.ok{background:#E3F7F2;color:#047A65}.bd.no{background:#FDE8EF;color:#B0124A}.bd.tg{background:#EAF3FF;color:var(--accent-ink)}
+.flow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:760px){.flow3{grid-template-columns:1fr}}
+.f3{padding:14px;border-radius:16px;background:#F7F7F9}.f3.act{background:#F7F1FE}
+.f3 .k{display:flex;align-items:center;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin-bottom:4px}
+.f3 b{font-size:14px;font-weight:600}
+.xp{margin-top:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--line-2);background:#fff;font-size:14.5px}
+.xp b{display:block;margin-bottom:2px}
+.outline{margin:16px 0 0;padding:14px 16px;border-radius:16px;background:var(--text);color:#fff;font-size:15px}
+.outline span{display:inline-block;margin-right:10px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#C9B6EA}
+.dest-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:900px){.dest-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dest{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid var(--line-2);background:#fff}
+.dest svg{width:28px;height:28px;flex:none}
+.dest b{display:block;font-size:14px}.dest span{font-size:12.5px;color:var(--text-2)}
+.gq{display:flex;flex-direction:column;gap:14px}
+.gq .card{padding:20px 22px}
+.gq-h{display:flex;align-items:flex-start;gap:12px}
+.gq-n{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;background:#FFF1E3;color:#B05B07;font:750 14px var(--font)}
+.gq-h h3{margin:3px 0 4px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.gq-h p{margin:0;color:var(--text-2);font-size:14.5px}
+.gq-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media(max-width:820px){.gq-cols{grid-template-columns:1fr}}
+.gq-box{padding:12px 14px;border-radius:14px;background:#F7F7F9;font-size:14px}
+.gq-box.ask{background:#FFFAF2;border:1px solid #F6E2C2}
+.gq-box .k{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin-bottom:6px}
+.gq-box ul{margin:0;padding-left:18px}.gq-box li{margin:3px 0}
+.gq-owner{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center;font-size:12.5px;color:var(--text-2)}
+.vr-table td:first-child{white-space:normal}
+.vr-table td,.vr-table th{padding:9px 10px;font-size:13.5px}
+.notes{margin-top:40px;padding:18px 20px;border-radius:20px;background:#FFFCF5;border:1px dashed #EBCB8B}
+.notes-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.notes-h h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.notes-h .sp{flex:1}
+.notes-h .st{font-size:12px;color:var(--text-2)}
+.notes textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #EADBB8;border-radius:14px;padding:12px 14px;font:14.5px/1.55 var(--font);color:var(--text);background:#fff}
+.notes textarea:focus{outline:2px solid #F2B84B;outline-offset:1px}
+@media print{body{height:auto;overflow:visible}.app{position:static;display:block;box-shadow:none}.side,.topbar,.pager,.scrim,.notes-h button{display:none!important}.content{overflow:visible}.page[hidden]{display:block}}
+/* Generic catalog pages, integrated into original visual shell */
+.generic .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.generic .tabs button{border:1px solid #ddd7ea;background:#fff;border-radius:99px;padding:9px 15px;cursor:pointer;font-weight:650}.generic .tabs button.active{background:#7840cb;color:#fff}.generic .integration{display:flex;align-items:flex-start;gap:12px}.generic .icon{background:#eee7ff;color:#6c37bc;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-weight:800;flex-shrink:0}.generic .integration small{display:block;color:#686873}.generic .callout{border-left:4px solid #7d45cf;padding:16px 20px;background:#f0eafb;border-radius:10px;margin:20px 0}.generic .inputrow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.generic .inputrow label{font-size:13px;font-weight:650}.generic .inputrow input{display:block;width:100%;margin-top:7px;border:1px solid #d7d7df;border-radius:10px;padding:11px}.generic .result{font-size:22px;font-weight:750;color:#6533b1;margin-top:18px}.generic .links a{display:block;margin:9px 0}.generic .steps{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.generic .steps button{border:1px solid #ddd7ea;background:#fff;border-radius:99px;padding:9px 15px;cursor:pointer;font-weight:650}.generic .steps button.active{background:#7840cb;color:white}.generic .detail{background:#f6f2fc;padding:16px;border-radius:14px}.generic .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.generic .card{padding:22px}.generic .card p{color:#686873}.generic .tag{display:inline-block;background:#f0e8ff;color:#6632b5;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;margin-bottom:12px}.generic .tag.green{background:#dff6ef;color:#007c68}.generic .tag.blue{background:#e7f3ff;color:#126fbb}.generic .lead{font-size:18px}.generic .eyebrow{color:#7941d9}.generic .flowbox{background:#f8f5fc;border:1px solid #e5e5ea;border-radius:20px;padding:20px;overflow:auto}.generic .flowrow{display:flex;align-items:stretch;gap:12px;min-width:690px}.generic .flowcol{display:flex;flex-direction:column;gap:9px;flex:1}.generic .node{background:#fff;border:1px solid #ddd8eb;border-radius:12px;padding:12px;text-align:center;font-weight:650}.generic .hub{border:2px solid #a17ae6;background:#f3eaff;min-width:180px;display:flex;align-items:center;justify-content:center;flex-direction:column}.generic .arrow{align-self:center;color:#8950d3;font-size:28px;animation:genericMove 1.4s ease-in-out infinite alternate}@keyframes genericMove{to{transform:translateX(9px);opacity:.4}}@media(max-width:800px){.generic .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.generic .grid,.generic .inputrow{grid-template-columns:1fr}}
+#p-before .es-dst svg{display:block;width:26px;height:26px;flex-shrink:0;overflow:visible}#p-before .es-dst svg use{opacity:1}#p-before .estate canvas{display:block;position:absolute;inset:0;z-index:1;pointer-events:none}#p-before .es-layer{position:absolute;inset:0;z-index:2;pointer-events:none}#p-before .es-hub{z-index:3}#p-before .estate{min-height:490px}
+#p-before .estate{height:auto!important;min-height:0!important;position:relative;background:linear-gradient(140deg,#fff,#f7f2ff);overflow:hidden}
+#p-before .es-reliable{width:100%;padding:12px;position:relative}
+#p-before .es-reliable svg{display:block;width:100%;height:auto;min-height:290px;max-height:650px;overflow:visible}
+#p-before .es-reliable .es-wires{pointer-events:none}
+@media(prefers-reduced-motion:reduce){#p-before .es-reliable .es-particles{display:none}}
+/* ===== Site consistency layer (shared across all Dynatrace Logs Explorer pages) ===== */
+:root{--fill-2:#F2F2F4;--r-panel:16px;--r-chip:12px}
+.btn{height:40px;padding:0 18px;font:600 14px var(--font)}.btn.sm{height:34px;padding:0 14px;font-size:13px}
+a.btn{text-decoration:none;color:var(--text)}
+.home-btn svg{width:18px;height:18px;flex:none}
+.brand .bpw svg{width:28px;height:28px;flex:none}.brand .by svg{width:16px;height:16px;flex:none}
+.tb-title h1 .ii{width:22px!important;height:22px!important}
+.cust .lg span{font-family:var(--font)!important}
+.lead{max-width:820px}
+.foot a{color:var(--accent-ink);font-weight:600;text-decoration:none}.foot a:hover{text-decoration:underline}
+/* ===== Section 10: Comparison (collapsible) ===== */
+.cmp-h .grad{background:linear-gradient(90deg,#8E4FBF,#E0609A 55%,#1496FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cmp-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:18px 0 12px}
+.cmp-toolbar .sp{flex:1}
+.cmp-legend{font-size:12.5px;color:var(--text-2);display:inline-flex;align-items:center}
+.cmp-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px}
+.cmp-legend i.ok{background:#00A88C}.cmp-legend i.gap{background:#1496FF}
+.cmp-block{background:var(--surface);border:1px solid #EEEEF1;border-radius:var(--r-card);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden;animation:pgIn .4s var(--ease) both}
+.cmp-block>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:18px 22px;cursor:pointer;user-select:none;transition:background .2s}
+.cmp-block>summary::-webkit-details-marker{display:none}
+.cmp-block>summary:hover{background:#FAFAFC}
+.cmp-block>summary:focus-visible{outline:2.5px solid var(--accent);outline-offset:-3px;border-radius:var(--r-card)}
+.cmp-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12.5px var(--font);background:#F3EAFB;color:#6B2FA0}
+.cmp-st{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.cmp-st b{font-size:16.5px;letter-spacing:-.01em}.cmp-st small{font-size:13px;color:var(--text-2)}
+.cmp-chev{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);position:relative;transition:transform .3s var(--ease),background .2s}
+.cmp-chev::before{content:"";position:absolute;left:50%;top:45%;width:7px;height:7px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:translate(-50%,-50%) rotate(45deg)}
+.cmp-block[open]>summary .cmp-chev{transform:rotate(180deg);background:var(--fill)}
+.cmp-block[open]>summary{border-bottom:1px solid var(--line-2)}
+.cmp-body{padding:18px 22px 22px;animation:cmpOpen .35s var(--ease)}
+@keyframes cmpOpen{from{opacity:0;transform:translateY(-6px)}}
+.cmp-body>.card{box-shadow:none}
+.cmp-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.cmp-grid li:nth-child(n){animation-delay:calc(var(--i,0)*.04s)}
+.chal-grid.bad.cmp-grid li{border-left-color:#F08A00}
+.cmp-tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);padding:10px 12px;border-bottom:1px solid var(--line)}
+.cmp-tbl td{padding:12px;border-bottom:1px solid var(--line-2);vertical-align:top;font-size:14px;color:var(--ink-2)}
+.cmp-tbl td:first-child{font-weight:650;color:var(--text);width:18%}
+.cmp-tbl td:nth-child(2){background:#FBF8FF}
+.cmp-tbl tr:last-child td{border-bottom:0}
+.cmp-bp{display:inline-flex;align-items:center;gap:6px}.cmp-bp svg{width:16px;height:16px}
+.tbl-card{border:1px solid var(--line-2);border-radius:16px;overflow:hidden}
+.cmp-note,.cmp-src{font-size:12.5px;color:var(--text-2);margin:12px 2px 0}
+.cmp-docs{margin-top:6px}
+.cmp-docs .dtl{display:inline-flex;align-items:center;gap:6px;font:650 11.5px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.cmp-docs .dtl svg{width:16px;height:16px}
+.cmp-row{cursor:pointer}.cmp-row:focus{outline:none}
+.cmp-row rect.bx{transition:stroke .25s,fill .25s}
+.cmp-row.on rect.bx{fill:#F7F1FE;stroke:#8E4FBF}
+.cmp-row:focus-visible rect.bx{stroke:var(--accent);stroke-width:2.5}
+@media(max-width:1000px){.cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.cmp-grid{grid-template-columns:1fr}.cmp-tbl td:first-child{width:auto}}
+@media print{.cmp-block>summary .cmp-chev{display:none}}
+#p-compare .dtdocs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 0}
+/* ===== v9: content from the Bindplane benefits deck ===== */
+.bp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 18px}
+.bp-stat{background:var(--surface);border:1px solid #EEEEF1;border-radius:var(--r-card);box-shadow:var(--shadow);padding:18px 22px;animation:pgIn .4s var(--ease) both}
+.bp-stat b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1;background:linear-gradient(90deg,#8E4FBF,#E0609A 60%,#1496FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bp-stat span{font-size:13.5px;color:var(--text-2)}
+.bp-ben{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.bp-ben li{list-style:none}
+.bp-sub{font-size:18px;margin:26px 0 4px;letter-spacing:-.01em}
+@media(max-width:1000px){.bp-ben{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.bp-stats,.bp-ben{grid-template-columns:1fr}}
+/* ===== v10: combined Sources & destinations ===== */
+.int-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.int-legend{display:inline-flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2);margin-bottom:4px}
+.int-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:-8px}
+.int-legend i.sec,.int-card.sec{--ic:#E0245E}.int-legend i.obs,.int-card.obs{--ic:#1496FF}.int-legend i.sto,.int-card.sto{--ic:#00A88C}
+.int-legend i{background:var(--ic)}
+.int-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+.int-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 18px 16px;border-radius:var(--r-card);background:var(--surface);border:1px solid #EEEEF1;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;animation:pgIn .45s var(--ease) both;transition:transform .25s var(--ease),box-shadow .25s}
+.int-card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--ic,transparent)}
+.int-card:hover{transform:translateY(-3px);box-shadow:0 1px 2px rgba(0,0,0,.05),0 14px 32px rgba(30,40,80,.12)}
+.int-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#fff;border:1px solid var(--line-2);box-shadow:var(--shadow-soft);margin-bottom:6px}
+.int-ic svg{width:30px;height:30px}
+.int-ic.txt{background:#F3EAFB;border-color:transparent;color:#6B2FA0;font:800 14px var(--font);letter-spacing:.02em}
+.int-card b{font-size:15px;line-height:1.3;letter-spacing:-.01em}
+.int-card span{font-size:13.5px;color:var(--text-2);line-height:1.45}
+.int-tag{margin-top:auto;padding-top:8px;font:650 11.5px var(--font);font-style:normal;color:var(--ic)}
+.int-all{cursor:pointer;justify-content:center;background:linear-gradient(160deg,#FBF8FF,#F3F7FF);border:1px dashed #C9B6EA;box-shadow:none}
+.int-all .n{font-size:30px;font-weight:750;letter-spacing:-.03em;background:linear-gradient(90deg,#8E4FBF,#E0609A 60%,#1496FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.int-go{margin-top:6px;font:650 13px var(--font);font-style:normal;color:var(--accent-ink)}
+.int-all:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.int-more{margin-top:28px;padding:20px 22px;border-radius:var(--r-card);background:#F7F7F9;border:1px solid var(--line-2)}
+.int-more-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.int-more-h .muted{font-size:13.5px}
+.int-more .tabs{margin:14px 0}
+@media(max-width:1000px){.int-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.int-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="btn" href="#content" style="position:absolute;left:-9999px">Skip to content</a>
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<lineargradient id="csH1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#B07CD8"></stop><stop offset="1" stop-color="#7B3FB0"></stop></lineargradient>
+<lineargradient id="csH2" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#F2A3D0"></stop><stop offset="1" stop-color="#C9549B"></stop></lineargradient>
+<lineargradient id="bpG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#7C38FF"></stop><stop offset="1" stop-color="#1496FF"></stop></lineargradient>
+<lineargradient id="splG" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FF5A00"></stop><stop offset="1" stop-color="#E9007F"></stop></lineargradient>
+<symbol id="bpMark" viewbox="0 6 150 136"><path d="M33 30 L71 30 Q104 58 148 120 L66 120 Z" fill="#1D1D1F"></path><path d="M17 59 L34 59 L53 104 L44 104 Z" fill="#1D1D1F"></path><path d="M5 79 L22 79 L41 104 L34 104 Z" fill="#1D1D1F"></path></symbol><symbol id="dtMark" viewBox="-0.5 -0.5 25 25"><defs><clipPath id="dtcR"><path d="M15.6 0H24V24H16.6L16.6 21.2Z"/></clipPath><clipPath id="dtcB"><path d="M0 14H16.4L16.4 21.2L16.6 24H0Z"/></clipPath></defs><path fill="#B4DC00" d="M9.372 0c-.31.006-.93.09-1.521.654-.872.824-5.225 4.957-6.973 6.617-.79.754-.72 1.595-.72 1.664v.377c.067-.292.187-.5.427-.825.496-.616 1.3-.788 1.627-.822a64.238 64.238 0 01.002 0 64.238 64.238 0 016.528-.55c4.335-.136 7.197.226 7.197.226l6.085-5.794s-3.188-.6-6.82-1.027a93.4 93.4 0 00-5.64-.514c-.02 0-.09-.008-.192-.006z"/><path fill="#1496FF" d="M3.855 8.306c-1.73.002-3.508.208-3.696 1.021.017 1.216.05 3.137.205 5.28.24 3.65.703 6.887.703 6.887l6.083-5.79c-.017.016-.24-2.88.12-7.2 0 0-1.684-.201-3.416-.2z"/><path fill="#73BE28" clip-path="url(#dtcR)" d="M22.932 2.508l-6.066 5.79s.222 2.881-.137 7.2c-.189 2.45-.584 4.866-.875 6.494-.052.326-.256 1.114-.925 1.594-.29.198-.49.295-.748.363 1.546-.51 1.091-7.047 1.091-7.047-4.335.137-7.214-.223-7.214-.223l-6.085 5.793s3.223.634 6.856 1.045c2.056.24 4.833.429 5.227.463.023 0 .045-.007.068-.012-.013.003-.022.009-.035.012.138 0 .26.015.38.015.084 0 .924.105 1.712-.648 1.748-1.663 6.084-5.81 6.94-6.634.789-.754.72-1.594.72-1.68a81.846 81.846 0 00-.206-5.654 101.75 101.75 0 00-.701-6.872z"/><path fill="#6F2DA8" clip-path="url(#dtcB)" d="M22.932 2.508l-6.066 5.79s.222 2.881-.137 7.2c-.189 2.45-.584 4.866-.875 6.494-.052.326-.256 1.114-.925 1.594-.29.198-.49.295-.748.363 1.546-.51 1.091-7.047 1.091-7.047-4.335.137-7.214-.223-7.214-.223l-6.085 5.793s3.223.634 6.856 1.045c2.056.24 4.833.429 5.227.463.023 0 .045-.007.068-.012-.013.003-.022.009-.035.012.138 0 .26.015.38.015.084 0 .924.105 1.712-.648 1.748-1.663 6.084-5.81 6.94-6.634.789-.754.72-1.594.72-1.68a81.846 81.846 0 00-.206-5.654 101.75 101.75 0 00-.701-6.872z"/></symbol>
+<symbol id="splMark" viewBox="-1 -1 26 26"><path fill="#000000" d="M23.348 11.911l-2.241-1.091v-.65L24 11.621v.593l-2.893 1.438v-.636zm-5.397 1.841h-.961v-5.31h.961v3.116h.102l1.28-1.481.723.31-1.23 1.316 1.453 1.809-.888.311-1.44-1.996zm-2.577-.002v-2.068a2.685 2.685 0 0 0-.026-.42.791.791 0 0 0-.09-.26c-.113-.202-.308-.304-.59-.304a.888.888 0 0 0-.461.113.673.673 0 0 0-.286.33 1.012 1.012 0 0 0-.07.263c-.012.13-.019.262-.017.395v1.95h-.961v-3.614h.961l.002.485c.185-.2.373-.348.566-.437.192-.089.418-.134.673-.134.286 0 .527.058.721.177a1.016 1.016 0 0 1 .475.665 1.972 1.972 0 0 1 .054.448c.002.1.004.22.004.358v2.053zm-4.115.002l-.002-.485a1.783 1.783 0 0 1-.565.437 1.597 1.597 0 0 1-.674.135c-.285 0-.524-.057-.72-.17a.972.972 0 0 1-.425-.504.75.75 0 0 1-.054-.167 1.918 1.918 0 0 1-.033-.199 2.033 2.033 0 0 1-.017-.258 15.516 15.516 0 0 1-.005-.355V10.13h.956v2.07c-.003.141.006.282.026.42.015.092.045.18.09.26.113.204.308.306.59.306.36 0 .606-.15.74-.449.035-.082.06-.168.074-.257.017-.134.024-.269.022-.403v-1.95h.955v3.624zM7.184 8.44h.955v5.31h-.955zM5.759 11.9c0-.396-.08-.708-.24-.937a.759.759 0 0 0-.657-.345.804.804 0 0 0-.693.366c-.171.245-.256.574-.253.99 0 .405.084.723.25.957a.796.796 0 0 0 .69.347.685.685 0 0 0 .433-.135.985.985 0 0 0 .277-.34c.071-.14.121-.292.147-.448.03-.151.043-.3.046-.455m1.01-.036c.003.266-.04.532-.129.786-.082.23-.204.441-.364.626-.31.361-.764.567-1.24.563a1.67 1.67 0 0 1-.313-.028 1.041 1.041 0 0 1-.275-.098 1.33 1.33 0 0 1-.257-.178 2.379 2.379 0 0 1-.265-.268v2.293h-.929v-5.425h.93l.004.529c.169-.212.353-.368.55-.468.197-.1.426-.15.688-.147a1.509 1.509 0 0 1 1.156.507c.148.166.259.361.33.571.08.236.12.485.115.737m-4.21.89a.946.946 0 0 1-.102.441 1.007 1.007 0 0 1-.282.345c-.13.1-.275.173-.43.22a1.8 1.8 0 0 1-.546.08 1.985 1.985 0 0 1-.637-.097 1.964 1.964 0 0 1-.563-.32l.312-.505c.15.126.284.217.405.275.115.057.24.087.368.087a.557.557 0 0 0 .373-.12.396.396 0 0 0 .14-.322.475.475 0 0 0-.12-.318 1.306 1.306 0 0 0-.187-.173 9.231 9.231 0 0 0-.308-.232 6.787 6.787 0 0 1-.281-.21 2.11 2.11 0 0 1-.252-.232 1.039 1.039 0 0 1-.18-.275.826.826 0 0 1-.069-.347.893.893 0 0 1 .094-.409.935.935 0 0 1 .255-.314 1.22 1.22 0 0 1 .39-.203c.16-.05.327-.074.494-.072.184 0 .368.026.545.076.174.05.338.123.488.219l-.282.454a1.05 1.05 0 0 0-.608-.201.504.504 0 0 0-.323.102.307.307 0 0 0-.126.253c0 .098.041.193.113.26.074.078.203.186.385.325.185.136.336.253.457.355.104.085.202.182.286.286.065.08.115.173.145.273a.808.808 0 0 1 .046.299Z"/></symbol>
+<symbol id="crwdMark" viewbox="0 0 32 32"><rect fill="#E3001B" height="32" rx="8" width="32"></rect><path d="M4.5 10.5c5.5.2 10 2.2 13.6 5.6 1.7-2.4 4.6-3.6 8.4-3.4-2 1-3.1 2.7-3.1 4.6 0 3.9-2.8 6.8-6.6 7.7.8-1.4.9-2.7.2-3.7-3.9.8-7.6-.2-10.4-2.9 2.6.2 4.8 0 6.6-.8-4-1-7.1-3.6-8.7-7.1z" fill="#fff"></path></symbol>
+<symbol id="s3Mark" viewbox="0 0 32 32"><rect fill="#3F8624" height="32" rx="8" width="32"></rect><ellipse cx="16" cy="10" fill="none" rx="8" ry="2.6" stroke="#fff" stroke-width="2"></ellipse><path d="M8 10l2 13c.3 1.6 2.9 2.6 6 2.6s5.7-1 6-2.6l2-13" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="2"></path></symbol>
+<symbol id="blobMark" viewbox="0 0 32 32"><rect fill="#0078D4" height="32" rx="8" width="32"></rect><rect fill="#fff" height="16" rx="2.5" width="18" x="7" y="8"></rect><rect fill="#50E6FF" height="4" rx="2" width="18" x="7" y="8"></rect><circle cx="11" cy="16" fill="#0078D4" r="1.6"></circle><rect fill="#0078D4" height="2" rx="1" width="8" x="14" y="15"></rect><circle cx="11" cy="20.5" fill="#0078D4" r="1.6"></circle><rect fill="#0078D4" height="2" rx="1" width="8" x="14" y="19.5"></rect></symbol>
+<symbol id="gcsMark" viewbox="0 0 32 32"><polygon fill="#4285F4" points="16,2.5 28,9.5 28,22.5 16,29.5 4,22.5 4,9.5"></polygon><rect fill="#fff" height="4" rx="1" width="14" x="9" y="11"></rect><rect fill="#AECBFA" height="4" rx="1" width="14" x="9" y="17"></rect><circle cx="20.5" cy="13" fill="#4285F4" r="1"></circle><circle cx="20.5" cy="19" fill="#4285F4" r="1"></circle></symbol>
+<symbol id="nasMark" viewbox="0 0 32 32"><rect fill="#5A5F6B" height="32" rx="8" width="32"></rect><rect fill="#fff" height="7" rx="2" width="18" x="7" y="7"></rect><rect fill="#fff" height="7" rx="2" width="18" x="7" y="18"></rect><circle cx="21" cy="10.5" fill="#00A88C" r="1.3"></circle><circle cx="21" cy="21.5" fill="#00A88C" r="1.3"></circle></symbol>
+<symbol id="awsMark" viewBox="-2 -2 28 28"><path fill="#252F3E" d="M6.763 10.036c0 .296.032.535.088.71.064.176.144.368.256.576.04.063.056.127.056.183 0 .08-.048.16-.152.24l-.503.335a.383.383 0 0 1-.208.072c-.08 0-.16-.04-.239-.112a2.47 2.47 0 0 1-.287-.375 6.18 6.18 0 0 1-.248-.471c-.622.734-1.405 1.101-2.347 1.101-.67 0-1.205-.191-1.596-.574-.391-.384-.59-.894-.59-1.533 0-.678.239-1.23.726-1.644.487-.415 1.133-.623 1.955-.623.272 0 .551.024.846.064.296.04.6.104.918.176v-.583c0-.607-.127-1.03-.375-1.277-.255-.248-.686-.367-1.3-.367-.28 0-.568.031-.863.103-.295.072-.583.16-.862.272a2.287 2.287 0 0 1-.28.104.488.488 0 0 1-.127.023c-.112 0-.168-.08-.168-.247v-.391c0-.128.016-.224.056-.28a.597.597 0 0 1 .224-.167c.279-.144.614-.264 1.005-.36a4.84 4.84 0 0 1 1.246-.151c.95 0 1.644.216 2.091.647.439.43.662 1.085.662 1.963v2.586zm-3.24 1.214c.263 0 .534-.048.822-.144.287-.096.543-.271.758-.51.128-.152.224-.32.272-.512.047-.191.08-.423.08-.694v-.335a6.66 6.66 0 0 0-.735-.136 6.02 6.02 0 0 0-.75-.048c-.535 0-.926.104-1.19.32-.263.215-.39.518-.39.917 0 .375.095.655.295.846.191.2.47.296.838.296zm6.41.862c-.144 0-.24-.024-.304-.08-.064-.048-.12-.16-.168-.311L7.586 5.55a1.398 1.398 0 0 1-.072-.32c0-.128.064-.2.191-.2h.783c.151 0 .255.025.31.08.065.048.113.16.16.312l1.342 5.284 1.245-5.284c.04-.16.088-.264.151-.312a.549.549 0 0 1 .32-.08h.638c.152 0 .256.025.32.08.063.048.12.16.151.312l1.261 5.348 1.381-5.348c.048-.16.104-.264.16-.312a.52.52 0 0 1 .311-.08h.743c.127 0 .2.065.2.2 0 .04-.009.08-.017.128a1.137 1.137 0 0 1-.056.2l-1.923 6.17c-.048.16-.104.263-.168.311a.51.51 0 0 1-.303.08h-.687c-.151 0-.255-.024-.32-.08-.063-.056-.119-.16-.15-.32l-1.238-5.148-1.23 5.14c-.04.16-.087.264-.15.32-.065.056-.177.08-.32.08zm10.256.215c-.415 0-.83-.048-1.229-.143-.399-.096-.71-.2-.918-.32-.128-.071-.215-.151-.247-.223a.563.563 0 0 1-.048-.224v-.407c0-.167.064-.247.183-.247.048 0 .096.008.144.024.048.016.12.048.2.08.271.12.566.215.878.279.319.064.63.096.95.096.502 0 .894-.088 1.165-.264a.86.86 0 0 0 .415-.758.777.777 0 0 0-.215-.559c-.144-.151-.416-.287-.807-.415l-1.157-.36c-.583-.183-1.014-.454-1.277-.813a1.902 1.902 0 0 1-.4-1.158c0-.335.073-.63.216-.886.144-.255.335-.479.575-.654.24-.184.51-.32.83-.415.32-.096.655-.136 1.006-.136.175 0 .359.008.535.032.183.024.35.056.518.088.16.04.312.08.455.127.144.048.256.096.336.144a.69.69 0 0 1 .24.2.43.43 0 0 1 .071.263v.375c0 .168-.064.256-.184.256a.83.83 0 0 1-.303-.096 3.652 3.652 0 0 0-1.532-.311c-.455 0-.815.071-1.062.223-.248.152-.375.383-.375.71 0 .224.08.416.24.567.159.152.454.304.877.44l1.134.358c.574.184.99.44 1.237.767.247.327.367.702.367 1.117 0 .343-.072.655-.207.926-.144.272-.336.511-.583.703-.248.2-.543.343-.886.447-.36.111-.734.167-1.142.167z"/><path fill="#FF9900" fill-rule="evenodd" d="M21.698 16.207c-2.626 1.94-6.442 2.969-9.722 2.969-4.598 0-8.74-1.7-11.87-4.526-.247-.223-.024-.527.272-.351 3.384 1.963 7.559 3.153 11.877 3.153 2.914 0 6.114-.607 9.06-1.852.439-.2.814.287.383.607zM22.792 14.961c-.336-.43-2.22-.207-3.074-.103-.255.032-.295-.192-.063-.36 1.5-1.053 3.967-.75 4.254-.399.287.36-.08 2.826-1.485 4.007-.215.184-.423.088-.327-.151.32-.79 1.03-2.57.695-2.994z"/></symbol>
+<symbol id="azMark" viewBox="-4 -4 104 104"><defs><linearGradient id="azA" x1="-1032.17" y1="1032.17" x2="-1059.21" y2="952.29" gradientTransform="matrix(1 0 0 -1 1075 1158)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#114a8b"/><stop offset="1" stop-color="#0669bc"/></linearGradient><linearGradient id="azB" x1="-1023.73" y1="995.39" x2="-1029.98" y2="993.28" gradientTransform="matrix(1 0 0 -1 1075 1158)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-opacity=".3"/><stop offset=".07" stop-opacity=".2"/><stop offset=".32" stop-opacity=".1"/><stop offset=".62" stop-opacity=".05"/><stop offset="1" stop-opacity="0"/></linearGradient><linearGradient id="azC" x1="-1027.16" y1="1034.66" x2="-997.48" y2="955.57" gradientTransform="matrix(1 0 0 -1 1075 1158)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3ccbf4"/><stop offset="1" stop-color="#2892df"/></linearGradient></defs><path d="M33.34 6.54h26.04l-27.03 80.1a4.15 4.15 0 0 1-3.94 2.81H8.15a4.14 4.14 0 0 1-3.93-5.47L29.4 9.38a4.15 4.15 0 0 1 3.94-2.83z" fill="url(#azA)"/><path d="M71.17 60.26H29.88a1.91 1.91 0 0 0-1.3 3.31l26.53 24.76a4.17 4.17 0 0 0 2.85 1.12h23.38z" fill="#0078d4"/><path d="M33.34 6.54a4.12 4.12 0 0 0-3.95 2.88L4.25 83.92a4.14 4.14 0 0 0 3.91 5.54h20.79a4.44 4.44 0 0 0 3.4-2.9l5.02-14.78 17.91 16.7a4.24 4.24 0 0 0 2.67.97h23.29L71.02 60.26H41.24L59.47 6.55z" fill="url(#azB)"/><path d="M66.6 9.36a4.14 4.14 0 0 0-3.93-2.82H33.65a4.15 4.15 0 0 1 3.93 2.82l25.18 74.62a4.15 4.15 0 0 1-3.93 5.48h29.02a4.15 4.15 0 0 0 3.93-5.48z" fill="url(#azC)"/></symbol>
+<symbol id="gcpMark" viewBox="-2 -2 28 28"><defs><clipPath id="gcC0"><path d="M0 0H24V8.6L18.5 10.2L13 8L8 9.6L0 8Z"/></clipPath><clipPath id="gcC1"><path d="M0 8L8 9.6L7.2 14.3H0Z"/></clipPath><clipPath id="gcC2"><path d="M0 14.3H7.2L12 15.6V24H0Z"/></clipPath><clipPath id="gcC3"><path d="M24 8.6V24H12V15.6L7.2 14.3 8 9.6 13 8 18.5 10.2Z"/></clipPath></defs><path clip-path="url(#gcC0)" fill="#EA4335" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/><path clip-path="url(#gcC1)" fill="#FBBC04" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/><path clip-path="url(#gcC2)" fill="#34A853" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/><path clip-path="url(#gcC3)" fill="#4285F4" d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/></symbol>
+<symbol id="k8sMark" viewBox="-1.5 -1.5 27 27"><path fill="#326CE5" d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></symbol>
+<symbol id="otelMark" viewBox="-1 -1 26 26"><path fill="#425CC7" d="M12.6974 13.1173c-1.0224 1.0224-1.0224 2.68 0 3.7024 1.0224 1.0224 2.68 1.0224 3.7024 0 1.0224-1.0223 1.0224-2.68 0-3.7024-1.0223-1.0223-2.68-1.0223-3.7024 0zm2.7677 2.7701c-.5063.5063-1.3267.5063-1.833 0s-.5063-1.3266 0-1.833c.5063-.5062 1.3267-.5062 1.833 0 .5063.504.5063 1.3267 0 1.833zM16.356.2355l-1.6041 1.6042c-.314.314-.314.83 0 1.144L21.015 9.247c.314.314.83.314 1.144 0l1.6042-1.6041c.314-.314.314-.83 0-1.144L17.4976.2354c-.314-.314-.8276-.314-1.1416 0zM5.1173 20.734c.2848-.2848.2848-.7497 0-1.0345l-.8155-.8155c-.2848-.2848-.7497-.2848-1.0345 0l-1.6845 1.6845-.0024.0024-.4625-.4625c-.2556-.2556-.6718-.2556-.925 0-.2556.2556-.2556.6718 0 .925l2.775 2.775c.2556.2556.6718.2556.925 0 .2532-.2556.2556-.6718 0-.925l-.4625-.4625.0024-.0024zm8.4856-15.893-3.5637 3.5637c-.3164.3164-.3164.8374 0 1.1538l2.2006 2.2005c1.5554-1.1197 3.7365-.981 5.1361.4187l1.7819-1.7818c.3164-.3165.3164-.8374 0-1.1538l-4.401-4.401c-.3165-.319-.8374-.319-1.1539 0zm-2.2881 7.8455-1.2999-1.2999c-.3043-.3043-.8033-.3043-1.1076 0l-4.5836 4.586c-.3042.3043-.3042.8033 0 1.1076l2.5973 2.5973c.3043.3043.8033.3043 1.1076 0l2.9478-2.9527c-.6231-1.2877-.5112-2.8431.3384-4.0383z"/></symbol>
+<symbol id="sentMark" viewBox="0 0 32 32"><defs><linearGradient id="snG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#50A0F0"/><stop offset="1" stop-color="#0F5FB4"/></linearGradient></defs><path d="M16 2.5 27 6.6v8.6c0 7-4.6 12.4-11 14.3C9.6 27.6 5 22.2 5 15.2V6.6Z" fill="url(#snG)"/><path d="M16 7.6 22.6 10v5.3c0 4.2-2.7 7.5-6.6 8.8-3.9-1.3-6.6-4.6-6.6-8.8V10Z" fill="#fff" opacity=".92"/><path d="M12.6 15.6l2.4 2.4 4.6-4.8" fill="none" stroke="#0F5FB4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+<div class="app" id="app">
+<aside aria-label="Sections" class="side" id="side">
+<div class="brand">
+<div class="bpw"><svg aria-hidden="true" height="28" width="28"><use href="#bpMark"></use></svg>Bindplane</div>
+<div class="by">by <svg aria-hidden="true" height="16" width="16"><use href="#dtMark"></use></svg> Dynatrace</div>
+</div>
+<div class="cust">
+<div class="lg"><svg aria-hidden="true" height="24" width="24"><use href="#bpMark"></use></svg>Telemetry Explorer</div>
+<div class="k">Telemetry pipeline reference</div>
+<div class="d">Sources · processors · destinations</div>
+</div>
+<nav aria-label="Sections" class="nav" id="nav"></nav>
+<div class="side-foot">
+<div class="switch-row"><span id="rm-l">Reduce motion</span><button aria-checked="false" aria-labelledby="rm-l" class="switch" id="rm-sw" role="switch" type="button"></button></div>
+<span>Based on Bindplane and Dynatrace documentation · v11</span>
+</div>
+</aside>
+<div class="main">
+<header class="topbar">
+<button aria-controls="side" aria-expanded="false" class="btn menu-btn" id="menuBtn" type="button">☰ Menu</button>
+<div class="tb-title">
+<h1><svg aria-hidden="true" class="ii" style="width:22px;height:20px"><use href="#bpMark"></use></svg>Bindplane Telemetry Explorer</h1>
+<div class="sub"><span class="pill p" id="tb-group">Bindplane</span><span id="tb-step"></span></div>
+</div>
+<a class="btn sm home-btn" href="dynatrace-logs-explorer-hub-v9%20(1).html" aria-label="Back to the Dynatrace Logs Explorer Hub"><svg aria-hidden="true"><use href="#dtMark"/></svg>Hub</a>
+   <button class="btn" id="exportNotes" type="button">Export notes</button>
+<button class="btn" id="printBtn" type="button">Print</button>
+</header>
+<main class="content" id="content" tabindex="-1"><div class="inner">
+<!-- ================= WHAT IS BINDPLANE ================= -->
+<section class="page" id="p-what" data-title="What is Bindplane" data-group="Bindplane" data-icon="bpMark">
+  <div class="eyebrow" style="display:flex;align-items:center;gap:8px"><svg width="22" height="20" aria-hidden="true"><use href="#bpMark"/></svg>Bindplane by Dynatrace</div>
+  <h1>Control telemetry <span class="g">before it becomes cost, risk or complexity</span></h1>
+  <div class="hero-cols">
+    <div>
+      <p class="lead" style="margin-bottom:14px">Bindplane is the control point between the systems that create telemetry and the platforms that use it. For example: on-prem Linux and Windows servers, Azure and NAS shares on one side, and Dynatrace, CrowdStrike SIEM, cloud storage and Splunk on the other.</p>
+      <p class="hero-lead">Filter. Deduplicate. Mask. Enrich. Route. All before downstream platforms ingest it.</p>
+      <p class="analogy">Think of it as noise-cancelling headphones for telemetry: the noise is removed and you still hear what matters.</p>
+    </div>
+    <ul class="trust" aria-label="What makes Bindplane different">
+      <li><span class="di">⟷</span><div><b>Open and OpenTelemetry-native</b><span>Built on open standards, not a proprietary format.</span></div></li>
+      <li><span class="di">⚙</span><div><b>Works with non-OTel data too</b><span>Syslog, Windows events, SQL queries and existing agents all keep working.</span></div></li>
+      <li><span class="di">⇉</span><div><b>Destination-neutral</b><span>Dynatrace, CrowdStrike, S3 / Azure Blob / GCS, Splunk. Your organization decides where each stream goes.</span></div></li>
+      <li><span class="di">⌂</span><div><b>Stays on your infrastructure</b><span>The self-hosted gateway processes and routes data without storing it, and data never passes through the console.</span></div></li>
+    </ul>
+  </div>
+  <div class="card" style="padding:16px">
+    <div class="pipe-head"><span class="t"><svg class="ii" style="width:22px;height:20px" aria-hidden="true"><use href="#bpMark"/></svg>Telemetry in motion through Bindplane</span><span class="sp"></span><span class="note">Illustrative flow. Select a stage to see what it does.</span></div>
+    <svg viewBox="0 0 900 300" role="group" aria-label="Animated diagram: telemetry sources flow through Bindplane stages to destinations" style="width:100%;height:auto;display:block">
+      <defs>
+        <path id="w1" d="M150 50 C 200 50, 200 150, 240 150"/><path id="w2" d="M150 110 C 200 110, 200 150, 240 150"/>
+        <path id="w3" d="M150 190 C 200 190, 200 150, 240 150"/><path id="w4" d="M150 250 C 200 250, 200 150, 240 150"/>
+        <path id="wb" d="M240 150 L 660 150"/>
+        <path id="wd1" d="M660 150 C 700 150, 700 50, 745 50"/><path id="wd2" d="M660 150 C 700 150, 700 115, 745 115"/>
+        <path id="wd3" d="M660 150 C 700 150, 700 185, 745 185"/><path id="wd4" d="M660 150 C 700 150, 700 250, 745 250"/>
+      </defs>
+      <g fill="none" stroke="#C9B6EA" stroke-width="2"><path d="M150 50 C 200 50, 200 150, 240 150" class="flow"/><path d="M150 110 C 200 110, 200 150, 240 150" class="flow"/><path d="M150 190 C 200 190, 200 150, 240 150" class="flow"/><path d="M150 250 C 200 250, 200 150, 240 150" class="flow"/></g>
+      <g fill="none" stroke-width="2"><path d="M660 150 C 700 150, 700 50, 745 50" class="flow" stroke="#E3001B"/><path d="M660 150 C 700 150, 700 115, 745 115" class="flow" stroke="#1496FF"/><path d="M660 150 C 700 150, 700 185, 745 185" class="flow" stroke="#00A88C"/><path d="M660 150 C 700 150, 700 250, 745 250" class="flow" stroke="#E9007F"/></g>
+      <rect x="240" y="80" width="420" height="140" rx="24" fill="#FBF8FF" stroke="url(#bpG)" stroke-width="2"/>
+      <use href="#bpMark" x="252" y="88" width="26" height="24"/><text x="284" y="106" font-size="12" font-weight="800" fill="#1D1D1F">Bindplane Gateway · self-hosted</text>
+      <line x1="270" y1="160" x2="630" y2="160" stroke="#E2D6F5" stroke-width="2"/>
+      <g id="whatStages"></g>
+      <g id="whatPk"></g>
+      <g font-size="12" font-weight="600">
+        <rect x="10" y="34" width="140" height="32" rx="10" fill="#fff" stroke="#E5E5EA"/><text x="80" y="54" text-anchor="middle">Linux /var/log</text>
+        <rect x="10" y="94" width="140" height="32" rx="10" fill="#fff" stroke="#E5E5EA"/><text x="80" y="114" text-anchor="middle">Windows App logs</text>
+        <rect x="10" y="174" width="140" height="32" rx="10" fill="#fff" stroke="#E5E5EA"/><text x="80" y="194" text-anchor="middle">Azure · Platform logs</text>
+        <rect x="10" y="234" width="140" height="32" rx="10" fill="#fff" stroke="#E5E5EA"/><text x="80" y="254" text-anchor="middle">NAS · Syslog</text>
+        <rect x="745" y="34" width="145" height="32" rx="10" fill="#fff" stroke="#E3001B"/><use href="#crwdMark" x="753" y="40" width="20" height="20"/><text x="780" y="54" fill="#B0001A">CrowdStrike SIEM</text>
+        <rect x="745" y="99" width="145" height="32" rx="10" fill="#fff" stroke="#1496FF"/><use href="#dtMark" x="753" y="105" width="20" height="20"/><text x="780" y="119" fill="#0A6FD1">Dynatrace</text>
+        <rect x="745" y="169" width="145" height="32" rx="10" fill="#fff" stroke="#00A88C"/><use href="#s3Mark" x="752" y="177" width="16" height="16"/><use href="#blobMark" x="770" y="177" width="16" height="16"/><use href="#gcsMark" x="788" y="177" width="16" height="16"/><text x="811" y="189" fill="#047A65">Data Lake</text>
+        <rect x="745" y="234" width="145" height="32" rx="10" fill="#fff" stroke="#E9007F"/><use href="#splMark" x="753" y="240" width="20" height="20"/><text x="780" y="254" fill="#1A1C20">Splunk</text>
+      </g>
+    </svg>
+    <p class="caption" id="whatCap" aria-live="polite">Telemetry arrives from many sources and is shaped in the gateway before it reaches any destination.</p>
+  </div>
+  <div class="section grid g3">
+    <div class="card"><span class="pill p">Collect once</span><h3 style="margin-top:10px">One pipeline, many consumers</h3><p class="muted" style="margin:0">Each source is collected once and shared by policy, instead of running a separate agent for every tool.</p></div>
+    <div class="card"><span class="pill b">Shape in flight</span><h3 style="margin-top:10px">Processing happens upstream</h3><p class="muted" style="margin:0">Parsing, masking, enrichment and reduction happen before ingest, so every destination receives cleaner data.</p></div>
+    <div class="card"><span class="pill t">Managed centrally</span><h3 style="margin-top:10px">Fleet and config in one console</h3><p class="muted" style="margin:0">The console can be hosted (SaaS) or self-hosted. It pushes pipeline configuration and shows collector health, and configs can sit in version control.</p></div>
+  </div>
+  <h3 class="bp-sub">The control plane for data in motion</h3>
+  <ul class="chal-grid good bp-ben">
+    <li><b>Route</b><span>Send data from any source to any destination, which makes migrations between tools fast.</span></li>
+    <li><b>Standardize</b><span>Build on open, vendor-neutral standards with OpenTelemetry.</span></li>
+    <li><b>Simplify</b><span>Manage telemetry infrastructure at scale from one console.</span></li>
+    <li><b>Reduce</b><span>Cut SIEM and observability costs by 40% or more, depending on your data.</span></li>
+  </ul>
+</section>
+<!-- ================= BEFORE / AFTER ================= -->
+<section class="page" id="p-before" data-title="Before and after" data-group="Bindplane" data-icon="bpMark" hidden>
+  <div class="eyebrow">Bindplane by Dynatrace</div>
+  <h1>Same sources. Same tools. <span class="g">Just less noise.</span></h1>
+  <p class="lead">Today every source feeds every tool separately, at full volume. With Bindplane, one layer you control drops the noise, masks sensitive values and routes each event to the right place. The view switches automatically every few seconds.</p>
+  <section class="stagecard hero-anim" aria-label="Today and with Bindplane">
+    <div class="es-head">
+      <div class="seg" role="group" aria-label="Estate view"><button type="button" aria-pressed="true" data-m="0">Today</button><button type="button" aria-pressed="false" data-m="1"><svg class="ii" style="width:16px;height:15px"><use href="#bpMark"/></svg>With Bindplane</button></div>
+      <button class="icon-btn" type="button" id="es-auto" aria-pressed="true" aria-label="Pause auto-play" title="Pause auto-play">❚❚</button>
+      <p class="es-cap2" id="es-cap" aria-live="polite"><i></i><span></span></p>
+      <span class="spacer"></span><span class="note">Illustrative sources</span>
+      <div class="es-timer" aria-hidden="true"><i id="es-timer"></i></div>
+    </div>
+    <div class="estate" id="estate" role="img" aria-label="Log sources reaching CrowdStrike, Dynatrace, the Data Lake and Splunk. Today, many separate paths each send a full copy. With Bindplane, one governed layer drops the noise, masks sensitive values and routes each event to the right place."></div>
+    <div class="es-legend" aria-hidden="true"><span><i style="background:#00C9A7"></i>Useful signal</span><span><i style="background:#B8B8BE"></i>Noise (dropped with Bindplane)</span><span><i style="background:#FF5A5F"></i>Sensitive PHI/PII (masked with Bindplane)</span><span><i style="background:#7C38FF;border-radius:2px"></i>Enrichment tag</span></div>
+    <p class="es-foot">Same sources. Same destinations. Just less noise.</p>
+  </section>
+  <div class="card" style="margin-top:16px;padding:18px">
+    <strong id="chalHead" style="font-size:15px"></strong>
+    <ul class="chal-grid" id="chalGrid" aria-label="What changes in this view"></ul>
+  </div>
+</section>
+<!-- ================= SOURCES & DESTINATIONS (combined) ================= -->
+<section class="page generic" data-group="Bindplane" data-title="Sources &amp; destinations" hidden="" id="p-integrations">
+  <div class="eyebrow">Integration catalog</div>
+  <h2>Any source, any destination</h2>
+  <p class="lead">Collect telemetry where it is created and send each stream to the tools that need it. Routing is independent from collection, so you can add or change a destination without touching sources.</p>
+  <div class="bp-stats"><div class="bp-stat"><b>100+</b><span>Log, metric and trace source integrations available today</span></div><div class="bp-stat"><b>40+</b><span>Destinations, from SIEM and observability to storage and streaming</span></div><div class="bp-stat"><b>Monthly</b><span>New integrations are added regularly as the catalog expands</span></div></div>
+
+  <div class="int-head"><h3 class="bp-sub">Most common destinations</h3><span class="int-legend"><i class="sec"></i>Security<i class="obs"></i>Observability<i class="sto"></i>Storage &amp; archive</span></div>
+  <div class="int-grid" id="commonDest"></div>
+
+  <div class="int-head"><h3 class="bp-sub">Most common sources</h3></div>
+  <div class="int-grid" id="commonSrc"></div>
+
+  <h3 class="bp-sub">One stream, several destinations</h3>
+  <div class="grid"><div class="card"><span class="tag">Security + observability</span><h3>Different data for different tools</h3><p>Send security logs to your SIEM, such as Microsoft Sentinel, CrowdStrike or Splunk, and route the same or a different set of log data to Dynatrace.</p></div><div class="card"><span class="tag blue">Cost control</span><h3>Archive the rest</h3><p>Keep full-fidelity copies in Amazon S3, Azure Blob Storage or Google Cloud Storage, and send only what is needed to higher-cost analytics tools.</p></div><div class="card"><span class="tag green">Retention</span><h3>Rehydrate from cloud storage</h3><p>Keep lower-value data in cloud storage and rehydrate it later when it is needed. Rehydration requires a configured source and workflow.</p></div></div>
+
+  <div class="int-more" id="moreDest">
+    <div class="int-more-h"><h3 class="bp-sub" style="margin:0">Other destinations</h3><span class="muted">Observability, security, cloud, analytics and streaming</span></div>
+    <div class="tabs" id="destTabs"></div><div class="grid" id="destGrid"></div>
+  </div>
+  <div class="int-more">
+    <div class="int-more-h"><h3 class="bp-sub" style="margin:0">Other sources</h3><span class="muted">Cloud, infrastructure, containers and applications</span></div>
+    <div class="tabs" id="sourceTabs"></div><div class="grid" id="sourceGrid"></div>
+  </div>
+  <p class="callout">Not every destination accepts all three telemetry signals or supports the same delivery features. For the full current lists, see the <a href="https://docs.bindplane.com/integrations/sources" rel="noopener" target="_blank">Bindplane source catalog</a> and the <a href="https://docs.bindplane.com/integrations/destinations" rel="noopener" target="_blank">destination compatibility catalog</a>.</p>
+</section>
+<section class="page generic" data-group="Bindplane" data-title="Processing &amp; routing" hidden="" id="p-processing-routing"><div class="eyebrow">Pipeline intelligence</div><h2>Transform telemetry before you pay to store it</h2><p class="lead">Build policy-driven pipelines with processors, connectors and reusable components.</p><h3 class="bp-sub">Reduce security and observability data volume by 40% or more</h3><p class="lead" style="font-size:16px">Logs are usually the most expensive telemetry type. Reducing them at the source, before shipping, lowers cost everywhere downstream.</p><ul class="chal-grid good bp-ben"><li><b>Find costly sources</b><span>Identify high-throughput, high-cost sources first.</span></li><li><b>Compress, filter, reroute</b><span>Shrink or redirect telemetry without losing the context you need.</span></li><li><b>Remove waste</b><span>Deduplicate events, drop duplicate lines and remove empty fields.</span></li><li><b>Shift left</b><span>Control data at the edge, in your own environment, to avoid forwarding, storage and egress costs for data you don’t need.</span></li></ul><p class="callout" style="margin-top:12px">The 40% figure comes from Bindplane and Dynatrace materials. Actual reduction depends on your data and policies, so measure it on a representative source.</p><div class="grid" id="processorGrid"></div><div class="card"><h3>Example routing policy</h3><div class="steps" id="routeButtons"></div><div aria-live="polite" class="detail" id="routeDetail"></div></div><p class="callout">Filtering and sampling can permanently remove data. Validate retention, security and troubleshooting needs before rollout; test processors with representative records.</p></section>
+<section class="page generic" data-group="Bindplane" data-title="Security &amp; governance" hidden="" id="p-security-governance"><div class="eyebrow">Governance</div><h2>Control access, data exposure and changes</h2><div class="grid"><div class="card"><h3>Protect sensitive fields</h3><p>Use processing policies to remove, mask or transform sensitive values before export. Validate patterns against actual schemas.</p></div><div class="card"><h3>Credential isolation</h3><p>Store destination credentials on gateway collectors rather than distributing them to every source host.</p></div><div class="card"><h3>Identity and permissions</h3><p>Use role-based access controls, supported SSO integrations, secrets management and audit trails.</p></div><div class="card"><h3>Controlled rollouts</h3><p>Version configurations, preview changes and stage deployments to reduce the blast radius of mistakes.</p></div><div class="card"><h3>Operational visibility</h3><p>Monitor collector health, configuration status and throughput. Plan alerting, retry and failure-handling strategies.</p></div><div class="card"><h3>Deployment flexibility</h3><p>Choose hosted or self-hosted management based on organizational requirements. Data movement remains in the configured collector data plane.</p></div></div></section>
+<section class="page generic" data-group="Bindplane" data-title="Benefits &amp; use cases" hidden="" id="p-benefits-use-cases"><div class="eyebrow">Why Bindplane</div><h2>Practical benefits across teams</h2><div class="grid"><div class="card"><span class="tag green">Cost</span><h3>Reduce avoidable ingest</h3><p>Filter low-value events, sample selected streams and remove unnecessary fields upstream. Savings depend on actual reductions and destination pricing.</p></div><div class="card"><span class="tag blue">Flexibility</span><h3>Avoid tight coupling</h3><p>Change or add destinations at the pipeline layer instead of re-instrumenting every application.</p></div><div class="card"><span class="tag">Operations</span><h3>Standardize collection</h3><p>Reuse configurations across fleets, automate rollouts and monitor pipeline health centrally.</p></div><div class="card"><h3>Security operations</h3><p>Route relevant audit and threat events to a SIEM, with metadata enrichment and appropriate redaction.</p></div><div class="card"><h3>Observability</h3><p>Preserve service, environment and trace context so downstream tools can correlate signals where supported.</p></div><div class="card"><h3>Retention strategies</h3><p>Send selected data to object storage and other archival destinations. Rehydration or replay requires a configured source and workflow.</p></div></div><div class="card"><h3>Illustrative ingest reduction calculator</h3><p>Estimate avoided downstream ingestion for a single measured stream. This is not a Bindplane price quote or guaranteed savings.</p><div class="inputrow"><label>Baseline GB / day<input id="base" max="100000000" min="0" type="number" value="500"/></label><label>Reduction (%)<input id="pct" max="100" min="0" type="number" value="35"/></label><label>Destination ingest cost ($ / GB)<input id="price" max="100000" min="0" step="0.01" type="number" value="0.10"/></label></div><div aria-live="polite" class="result" id="calc"></div><small>Illustrative annual avoided ingest = baseline GB/day × reduction fraction × cost/GB × 365. Excludes infrastructure, licensing, retention and other costs.</small></div></section>
+<section class="page generic" data-group="Bindplane" data-title="Deployment guide" hidden="" id="p-deployment-guide"><div class="eyebrow">Getting started</div><h2>A practical rollout approach</h2><div class="grid"><div class="card"><span class="tag">1</span><h3>Inventory telemetry</h3><p>Identify sources, formats, daily volumes, sensitive fields and target consumers.</p></div><div class="card"><span class="tag">2</span><h3>Choose topology</h3><p>Decide where edge collectors and optional gateway collectors should run, with capacity and network access in mind.</p></div><div class="card"><span class="tag">3</span><h3>Connect a source</h3><p>Start with a representative syslog, file, Kubernetes or OTLP source.</p></div><div class="card"><span class="tag">4</span><h3>Build the pipeline</h3><p>Configure parsing, redaction, enrichment, filtering and destinations; validate sample output.</p></div><div class="card"><span class="tag">5</span><h3>Roll out safely</h3><p>Version configurations, preview changes and stage deployment across collector groups.</p></div><div class="card"><span class="tag">6</span><h3>Measure outcomes</h3><p>Track input/output volume, delivery health, latency, errors and the quality of retained signals.</p></div></div><h3 class="bp-sub">Agent management at scale</h3><div class="bp-stats"><div class="bp-stat"><b>1M</b><span>OpenTelemetry agents managed and updated in real time</span></div><div class="bp-stat"><b>60K</b><span>Collectors deployed at one retailer, all managed by Bindplane</span></div><div class="bp-stat"><b>Global</b><span>A restaurant chain runs a collector on every point-of-sale system worldwide</span></div></div><div class="grid"><div class="card"><span class="tag">Fleets</span><h3>Manage agents as fleets</h3><p>Group agents into fleets to push configuration updates and run regular maintenance across many agents at once.</p></div><div class="card"><span class="tag blue">Low-code</span><h3>Low-code configuration</h3><p>Develop configurations in a visual UI instead of hand-editing YAML on every host.</p></div><div class="card"><span class="tag green">Lifecycle</span><h3>Automatic agent updates</h3><p>Keep agents current with automatic updates, managed centrally.</p></div><div class="card"><span class="tag">Automation</span><h3>Full API and CLI</h3><p>Integrate agent and pipeline management into existing automation with the API and CLI.</p></div><div class="card"><span class="tag blue">Your config</span><h3>Keep your pipelines</h3><p>Pipeline configuration is exposed to you, so you can store and version it in GitHub or any repository you choose.</p></div><div class="card"><span class="tag green">Your collector</span><h3>Bring your own collector</h3><p>Use the Bindplane collector, or build your own OpenTelemetry collector and manage it with Bindplane.</p></div></div><div class="callout"><b>Recommended pilot:</b> one high-volume source, one security-sensitive source and two destinations. Prove routing, redaction, data quality and measured volume reduction before scaling.</div></section>
+<section class="page generic" data-group="Bindplane" data-title="Documentation" hidden="" id="p-documentation"><div class="eyebrow">Official references</div><h2>Explore the documentation</h2><div class="grid"><div class="card links"><h3>Integrations</h3><a href="https://docs.bindplane.com/integrations" rel="noopener" target="_blank">Integration overview</a><a href="https://docs.bindplane.com/integrations/sources" rel="noopener" target="_blank">Source catalog</a><a href="https://docs.bindplane.com/integrations/destinations" rel="noopener" target="_blank">Destination catalog</a></div><div class="card links"><h3>Architecture</h3><a href="https://docs.bindplane.com/core-concepts" rel="noopener" target="_blank">Core concepts</a><a href="https://docs.bindplane.com/core-concepts/gateways" rel="noopener" target="_blank">Gateways</a><a href="https://docs.bindplane.com/core-concepts/configurations" rel="noopener" target="_blank">Configurations and rollouts</a></div><div class="card links"><h3>Operations</h3><a href="https://docs.bindplane.com/core-concepts/collectors" rel="noopener" target="_blank">Collectors</a><a href="https://docs.bindplane.com/feature-guides" rel="noopener" target="_blank">Feature guides</a><a href="https://docs.bindplane.com/production-checklist/bindplane-otel-collector/edge-collectors-v.-gateways" rel="noopener" target="_blank">Edge versus gateway guidance</a></div></div><p class="lead">This explorer is educational, not an exhaustive compatibility matrix. Validate integration-specific capabilities, supported signals, authentication and operational prerequisites in official documentation.</p></section>
+<!-- ================= COMPARISON ================= -->
+<section class="page" id="p-compare" data-title="Comparison" data-group="Bindplane" data-icon="bpMark" hidden>
+  <div class="eyebrow" style="display:flex;align-items:center;gap:8px"><svg width="22" height="22" aria-hidden="true"><use href="#bpMark"/></svg>Bindplane vs Cribl</div>
+  <h2 class="cmp-h">Same pipeline job. <span class="grad">Different architecture.</span></h2>
+  <p class="lead">Both products collect, filter, reduce, enrich and route telemetry before it reaches an expensive destination. Bindplane does this by managing OpenTelemetry collectors from one control plane. Cribl runs its own processing engine and adds search and a data lake as separate products.</p>
+  <div class="cmp-toolbar">
+    <span class="cmp-legend"><i class="ok"></i>Bindplane equivalent</span>
+    <span class="cmp-legend"><i class="gap"></i>Handled by Dynatrace or your storage</span>
+    <span class="sp"></span>
+    <button class="btn sm" type="button" id="cmpExpand" aria-pressed="false">Expand all</button>
+  </div>
+  <details class="cmp-block" open>
+    <summary><span class="cmp-n">1</span><span class="cmp-st"><b>Component mapping</b><small>How each Cribl product maps to Bindplane</small></span><span class="cmp-chev" aria-hidden="true"></span></summary>
+    <div class="cmp-body">
+      <div class="card" style="padding:16px">
+        <div class="pipe-head"><span class="t"><svg class="ii" style="width:22px;height:22px" aria-hidden="true"><use href="#bpMark"/></svg>Cribl suite and Bindplane, side by side</span><span class="sp"></span><span class="note">Illustrative. Select a row to see the mapping.</span></div>
+        <svg viewBox="0 0 900 380" role="group" aria-label="Animated diagram mapping Cribl Edge, Stream, Leader, Lake and Search to Bindplane components" style="width:100%;height:auto;display:block" id="cmpSvg">
+          <defs>
+            <path id="cmpCl" d="M140 92 L140 300"/>
+            <path id="cmpBl" d="M760 92 L760 228"/>
+          </defs>
+          <text x="140" y="26" text-anchor="middle" font-size="13" font-weight="800" fill="#1D1D1F">Cribl</text>
+          <text x="140" y="42" text-anchor="middle" font-size="11" fill="#6E6E73">Multi-product suite</text>
+          <use href="#bpMark" x="705" y="14" width="20" height="18"/><text x="731" y="28" font-size="13" font-weight="800" fill="#1D1D1F">Bindplane</text>
+          <text x="760" y="44" text-anchor="middle" font-size="11" fill="#6E6E73">OTel-native control plane</text>
+          <g fill="none" stroke-width="2"><use href="#cmpCl" class="flow" stroke="#C7C7CC"/><use href="#cmpBl" class="flow" stroke="#C9B6EA"/></g>
+          <g id="cmpPk"></g>
+          <g id="cmpRows"></g>
+        </svg>
+        <p class="caption" id="cmpCap" aria-live="polite">Select a row. Green rows have a Bindplane equivalent; blue rows are handled by Dynatrace.</p>
+      </div>
+      <p class="cmp-src">Mapping based on Bindplane core concepts (collectors, gateways, control plane) and the Cribl product documentation.</p>
+    </div>
+  </details>
+  <details class="cmp-block">
+    <summary><span class="cmp-n">2</span><span class="cmp-st"><b>What Bindplane does that Cribl provides</b><small>Capability parity for the core pipeline job</small></span><span class="cmp-chev" aria-hidden="true"></span></summary>
+    <div class="cmp-body">
+      <ul class="chal-grid good cmp-grid">
+        <li><b>Collect at the source</b><span>The Bindplane OTel Collector runs on Linux, Windows, macOS, Kubernetes, OpenShift and containers, covering the role of Cribl Edge.</span></li>
+        <li><b>Aggregate and process centrally</b><span>Gateway collectors run behind a load balancer to aggregate, process and route high-volume data, covering the role of Cribl Stream workers.</span></li>
+        <li><b>Central control plane</b><span>Bindplane Server manages configuration and collector health over OpAMP, covering the role of the Cribl Leader. It is not in the data path.</span></li>
+        <li><b>Filter, reduce and enrich</b><span>Processors for filtering, sampling, deduplication, log-to-metric, enrichment and field removal reduce volume before ingest.</span></li>
+        <li><b>Mask sensitive data</b><span>Mask, redact or encrypt sensitive values before data leaves the environment.</span></li>
+        <li><b>Route to many destinations</b><span>Send the same or different data to SIEM, observability and low-cost object storage at the same time.</span></li>
+        <li><b>Visual pipeline builder and live preview</b><span>Build sources, processors and destinations in the UI and preview transformations before rollout.</span></li>
+        <li><b>Fleet management</b><span>Install, upgrade and roll out configurations to collector fleets, including phased upgrades.</span></li>
+        <li><b>AI assistance</b><span>Pipeline Intelligence inspects telemetry and generates parsers and processors, comparable to Cribl Copilot for pipeline authoring.</span></li>
+        <li><b>Governance</b><span>Role-based access control, SSO, secrets management and an audit trail.</span></li>
+        <li><b>Hosted or self-hosted</b><span>Run the control plane as SaaS or self-host it on Linux, Docker or Kubernetes.</span></li>
+        <li><b>Automation and GitOps</b><span>API, CLI and a Terraform provider let teams manage pipelines as code.</span></li>
+      </ul>
+    </div>
+  </details>
+  <details class="cmp-block">
+    <summary><span class="cmp-n">3</span><span class="cmp-st"><b>Where Bindplane goes further</b><small>Key architectural differences</small></span><span class="cmp-chev" aria-hidden="true"></span></summary>
+    <div class="cmp-body">
+      <div class="tbl-card"><div class="tbl"><table class="cmp-tbl">
+        <thead><tr><th>Area</th><th><span class="cmp-bp"><svg aria-hidden="true"><use href="#bpMark"/></svg>Bindplane</span></th><th>Cribl</th></tr></thead>
+        <tbody>
+          <tr><td>Standards</td><td>OpenTelemetry-native end to end. Pipelines are standard collector configurations you can export and keep.</td><td>Accepts and sends OTLP, but pipelines are authored in Cribl’s own model and data is processed in a proprietary format, which increases lock-in.</td></tr>
+          <tr><td>Third-party collectors</td><td>Can manage your own OpAMP-compatible OpenTelemetry collector builds, not only its own distribution.</td><td>Fleet management covers Cribl Workers and Edge nodes.</td></tr>
+          <tr><td>Fleet scale</td><td>Up to 1,000,000 collectors managed centrally.</td><td>Up to 250,000 Edge nodes per on-premises Leader (metrics set to Minimal).</td></tr>
+          <tr><td>Config changes</td><td>Pushed to collectors over OpAMP without redeploying.</td><td>Commit-and-deploy workflow.</td></tr>
+          <tr><td>Sensitive-data detection</td><td>PII detection and masking recommendations are part of Pipeline Intelligence.</td><td>Requires Cribl Guard, a separate Enterprise-plan product.</td></tr>
+          <tr><td>Processing efficiency</td><td>Dynatrace states up to 7× less processing infrastructure.</td><td>JavaScript-based processing functions.</td></tr>
+          <tr><td>Analysis downstream</td><td>Pairs with Dynatrace Grail and other existing tools, with no proprietary storage tier.</td><td>Positions Cribl Lake and Search as part of the stack.</td></tr>
+        </tbody>
+      </table></div></div>
+      <p class="cmp-note">The efficiency, scale and AI claims come from Dynatrace and Bindplane materials. Results vary by environment, so validate them with a test on your own data.</p>
+    </div>
+  </details>
+  <details class="cmp-block">
+    <summary><span class="cmp-n">4</span><span class="cmp-st"><b>Where Dynatrace complements Bindplane</b><small>Bindplane moves and shapes data; Dynatrace stores, searches and analyzes it</small></span><span class="cmp-chev" aria-hidden="true"></span></summary>
+    <div class="cmp-body">
+      <p class="cmp-note" style="margin:0 2px 14px;font-size:14px;color:var(--ink-2)">Cribl bundles search and a data lake into its own suite. With Bindplane, those jobs are handled by the Dynatrace platform and the storage you already own, so the pipeline stays focused and open.</p>
+      <ul class="chal-grid good cmp-grid">
+        <li><b>Search and analytics (vs Cribl Search)</b><span>Bindplane routes data into Dynatrace Grail, where DQL, Notebooks and dashboards provide search and analysis across logs, metrics and traces in one place.</span></li>
+        <li><b>Long-term retention (vs Cribl Lake)</b><span>Grail provides managed retention in Dynatrace, and Bindplane can also archive full-fidelity copies to your own Amazon S3, Azure Blob or Google Cloud Storage.</span></li>
+        <li><b>Replay and rehydration</b><span>Data archived to your object storage can be rehydrated through a configured Bindplane source and workflow when it is needed again.</span></li>
+        <li><b>Context and root cause</b><span>In Dynatrace, logs are connected to entities, traces and topology, so troubleshooting happens with full context rather than in a separate search tool.</span></li>
+        <li><b>Open ecosystem</b><span>Bindplane builds on the OpenTelemetry community and its broad integration catalog, rather than a vendor-specific packs library.</span></li>
+        <li><b>Flexible editions</b><span>Bindplane is available as SaaS or self-hosted, depending on the edition. Plan details vary by vendor, so confirm current options on each pricing page.</span></li>
+      </ul>
+      <p class="cmp-note">Capabilities and plan details change often. Confirm current details on each vendor’s pricing and documentation pages.</p>
+    </div>
+  </details>
+  <details class="cmp-block">
+    <summary><span class="cmp-n">5</span><span class="cmp-st"><b>Adoption considerations</b><small>What to weigh when evaluating a move</small></span><span class="cmp-chev" aria-hidden="true"></span></summary>
+    <div class="cmp-body">
+      <div class="grid g3">
+        <div class="card"><span class="pill p">Own the pipeline</span><h3 style="margin-top:10px">No proprietary lock-in</h3><p class="muted" style="margin:0">Bindplane provides the management console and support. Pipelines are standard OpenTelemetry collector configurations that you keep, for example in GitHub. Data keeps flowing if the console is removed, and you can use your own collector build.</p></div>
+        <div class="card"><span class="pill b">Consolidate</span><h3 style="margin-top:10px">Edge and gateway in one</h3><p class="muted" style="margin:0">One collector binary and one control plane cover edge collection and gateway processing. Search and analytics stay in Dynatrace and your existing tools.</p></div>
+        <div class="card"><span class="pill t">Coexist first</span><h3 style="margin-top:10px">Phased migration</h3><p class="muted" style="margin:0">Bindplane can run alongside Cribl during a transition. A practical start is one high-volume source, measuring volume before and after.</p></div>
+      </div>
+      <div class="analogy" style="margin-top:14px">Bindplane is not a like-for-like replacement for Cribl Search or Cribl Lake. With Bindplane, search and analysis happen in Dynatrace Grail, and long-term retention uses your own object storage.</div>
+    </div>
+  </details>
+  <div class="dtdocs cmp-docs"><span class="dtl"><svg aria-hidden="true"><use href="#bpMark"/></svg>References</span><a href="https://www.dynatrace.com/platform/comparison/bindplane-vs-cribl/" target="_blank" rel="noopener noreferrer">Bindplane vs Cribl ↗</a><a href="https://docs.dynatrace.com/docs/ingest-from/bindplane" target="_blank" rel="noopener noreferrer">Bindplane in Dynatrace ↗</a><a href="https://docs.bindplane.com/core-concepts/collectors" target="_blank" rel="noopener noreferrer">Bindplane collectors ↗</a><a href="https://docs.bindplane.com/feature-guides" target="_blank" rel="noopener noreferrer">Bindplane feature guides ↗</a><a href="https://docs.cribl.io/lake/" target="_blank" rel="noopener noreferrer">Cribl Lake docs ↗</a></div>
+</section>
+<div class="foot"><span>Bindplane by Dynatrace · General telemetry education · v11</span><span>Part of the <a href="dynatrace-logs-explorer-hub-v9%20(1).html">Dynatrace Logs Explorer Hub</a></span></div>
+</div></main>
+</div>
+</div>
+<div class="scrim" hidden="" id="scrim"></div>
+<script>(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const bez=(p0,p1,p2,p3,u)=>{const v=1-u;return v*v*v*p0+3*v*v*u*p1+3*v*u*u*p2+u*u*u*p3;};
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function sizeCanvas(c,ctx,W,H){const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(W*d);c.height=Math.round(H*d);c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);}
+const rmSw=$('#rm-sw');const isReduced=()=>rmSw.getAttribute('aria-checked')==='true';
+function setRM(on){rmSw.setAttribute('aria-checked',String(on));document.body.classList.toggle('rm',on);$$('svg').forEach(s=>{if(s.pauseAnimations){on?s.pauseAnimations():s.unpauseAnimations();}});esAuto(!on)}
+rmSw.addEventListener('click',()=>setRM(!isReduced()));
+const WS=[['Filter','▽','Drops low-value records such as DEBUG output and health checks, based on policy.'],['Mask','✱','Masks or redacts PHI/PII before data leaves the gateway.'],['Enrich','✚','Adds service, environment, owner and data classification labels.'],['Deduplicate','≡','Collapses repeated events, such as retry storms, into one useful event with a count.'],['Route','⇉','Sends each stream only to the destinations that need it: CrowdStrike, Dynatrace, cloud storage or Splunk.']];
+const SVGNS='http://www.w3.org/2000/svg',wst=$('#whatStages');
+WS.forEach((s,i)=>{const x=300+i*75,g=document.createElementNS(SVGNS,'g');g.setAttribute('class','stg');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',s[0]);
+  g.innerHTML='<circle cx="'+x+'" cy="160" r="22" fill="#fff" stroke="#E2E4EC" stroke-width="1.5"/><text x="'+x+'" y="166" text-anchor="middle" font-size="15">'+s[1]+'</text><text x="'+x+'" y="203" text-anchor="middle" font-size="11.5" font-weight="650" fill="#3A3A3C">'+s[0]+'</text>';
+  const pick=()=>{$$('#whatStages .stg').forEach(e=>e.classList.toggle('on',e===g));$('#whatCap').textContent=s[0]+': '+s[2];};
+  g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});wst.appendChild(g);});
+const dcol=['#E3001B','#1496FF','#00A88C','#E9007F'];
+const WPK=[];const wpkG=$('#whatPk');
+function wpkAdd(id,r,fill,dur,off){const p=document.getElementById(id);if(!p||!p.getTotalLength)return;const c=document.createElementNS(SVGNS,'circle');c.setAttribute('r',r);c.setAttribute('fill',fill);c.setAttribute('opacity','0');wpkG.appendChild(c);WPK.push({p,c,len:p.getTotalLength(),dur,off});}
+['w1','w2','w3','w4'].forEach((w,i)=>wpkAdd(w,5,'#8E4FBF',2.4,i*.5));
+wpkAdd('wb',5,'#8E4FBF',3,0);wpkAdd('wb',5,'#8E4FBF',3,1.5);
+['wd1','wd2','wd3','wd4'].forEach((w,i)=>wpkAdd(w,4,dcol[i],1.8,i*.4));
+let wpkT=0,wpkLast=0;
+function wpkDraw(){WPK.forEach(k=>{const u=((wpkT+k.off)%k.dur)/k.dur,pt=k.p.getPointAtLength(u*k.len);k.c.setAttribute('cx',pt.x.toFixed(1));k.c.setAttribute('cy',pt.y.toFixed(1));k.c.setAttribute('opacity','1');});}
+function wpkLoop(now){const pg=document.getElementById('p-what');const dt=wpkLast?Math.min(64,now-wpkLast)/1000:0;wpkLast=now;
+  if(pg&&!pg.hidden){if(!isReduced())wpkT+=dt;wpkDraw();}requestAnimationFrame(wpkLoop);}
+wpkT=1.2;wpkDraw();requestAnimationFrame(wpkLoop);
+/* ---- Before / after estate view ---- */
+const ES={
+ sources:['Linux /var/log/messages','Windows Application logs','App logs on Windows','Azure · App logs','Azure · Platform logs','NAS / share telemetry','Syslog / Network'],
+ dests:[{l:'CrowdStrike SIEM',c:'#E3001B',i:'crwdMark'},{l:'Dynatrace',c:'#1496FF',i:'dtMark'},{l:'Data Lake',c:'#00A88C',i:'s3Mark'},{l:'Splunk',c:'#E9007F',i:'splMark'}],
+ captions:['Today: every source sent in full, often to several tools','With Bindplane: one layer you control decides what each tool receives'],
+ cost:['Every copy ingested in full','Only what matters is ingested']
+};
+const CHAL={0:['What happens today',[['Agent sprawl','Separate agents and feeds for Dynatrace, CrowdStrike and Splunk on the same hosts.'],['Raw PHI/PII exposure','Sensitive fields can reach every destination unmasked.'],['Paying for noise','DEBUG output, heartbeats and duplicates are ingested at full price.'],['Hard to change','Adding or swapping a destination means touching every source and app team.']]],
+ 1:['What changes with Bindplane',[['Collect once','Each source is collected once and shared through your self-hosted gateway.'],['Masked at the edge','Mask and redact profiles are applied for each producer before data leaves.'],['Signal only','Filtered, sampled and deduplicated data cuts GB/day at every destination.'],['Change by policy','New destinations, such as S3, Azure Blob or GCS, are added in the console with no app team changes.']]]};
+function EstateView(root){
+  const SRC=ES.sources,DST=ES.dests;
+  const MAP=[[0,1,3],[0,1,3],[1,3],[1,2],[1,2],[2,3],[0,3]],BOXC=['#C9CAD2','#E8B860','#B9A3FF'],WTS=[[0,.25],[1,.4],[2,.2],[3,.15]];
+  root.innerHTML='<div class="es-bg"></div><div class="es-hub" aria-hidden="true"><div class="hb"><svg width="34" height="31"><use href="#bpMark"/></svg>Bindplane</div><small>filter, mask<br>and route</small><small style="text-transform:none;letter-spacing:0">self-hosted</small></div><canvas aria-hidden="true"></canvas><div class="es-layer">'+
+   SRC.map(s=>'<div class="es-src"><span class="sd"></span><span>'+s+'</span></div>').join('')+
+   DST.map(d=>'<div class="es-dst"><svg><use href="#'+d.i+'"/></svg><span>'+d.l+'</span></div>').join('')+
+   '<div class="es-cost" aria-hidden="true"><span class="es-coin">$</span><span class="es-cl">'+ES.cost[0]+'</span></div></div>';
+  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d'),hub=root.querySelector('.es-hub');
+  const srcEls=[...root.querySelectorAll('.es-src')],dstEls=[...root.querySelectorAll('.es-dst')];
+  const cost=root.querySelector('.es-cost'),coin=root.querySelector('.es-coin'),costL=root.querySelector('.es-cl');
+  let W=0,H=0,G=null,P=[],acc=0,mode=0,mix=0,pulses=[],lastTick=0,raf=0,last=0,running=false;
+  function tick(now){if(now-lastTick<700)return;lastTick=now;coin.classList.remove('tick');void coin.offsetWidth;coin.classList.add('tick');}
+  function layout(){
+    const r=root.getBoundingClientRect();W=Math.max(300,r.width);H=Math.max(280,r.height);sizeCanvas(canvas,ctx,W,H);
+    const narrow=W<620,sw=narrow?118:Math.min(196,W*.24),dw=narrow?118:Math.min(186,W*.22);
+    const srcs=SRC.map((s,i)=>({x:14,w:sw,y:lerp(30,H-30,i/(SRC.length-1))}));
+    const dsts=DST.map((d,i)=>({x:W-dw-14,w:dw,y:lerp(H*.22,H*.82,i/(DST.length-1)),c:d.c}));
+    srcEls.forEach((el,i)=>{el.style.left=srcs[i].x+'px';el.style.top=srcs[i].y+'px';el.style.width=sw+'px';});
+    dstEls.forEach((el,i)=>{el.style.left=dsts[i].x+'px';el.style.top=dsts[i].y+'px';el.style.width=dw+'px';});
+    cost.style.right='14px';cost.style.top=Math.max(6,dsts[0].y-15-cost.offsetHeight-10)+'px';
+    const sR=14+sw,dL=W-dw-14,hw=clamp((dL-sR)*.32,96,170),hh=clamp(H*.52,160,240),hx=(sR+dL)/2,hy=H/2;
+    const hb={l:hx-hw/2,r:hx+hw/2,t:hy-hh/2,b:hy+hh/2,x:hx,y:hy,w:hw,h:hh};
+    hub.style.cssText='left:'+hb.l+'px;top:'+hb.t+'px;width:'+hw+'px;height:'+hh+'px;opacity:'+mix+';visibility:'+(mix<.02?'hidden':'visible')+';transform:scale('+(0.92+.08*mix)+')';
+    const paths=[];
+    MAP.forEach((ds,si)=>ds.forEach((di,k)=>{const s=srcs[si],d=dsts[di],f=.38+((si*7+di*3)%5)*.06;
+      paths.push({a:[sR+4,s.y],b:[lerp(sR,dL,f),lerp(s.y,d.y,.5)+((si+k)%3-1)*8],d:[dL-4,d.y],style:(si+di)%3});}));
+    G={srcs,dsts,sR,dL,hb,paths,inY:SRC.map((s,i)=>hb.y+(i-(SRC.length-1)/2)*hh*.1),outY:DST.map((d,i)=>hb.y+(i-(DST.length-1)/2)*hh*.16)};
+  }
+  function pathPt(p,u){if(u<.5){const t=u*2,a=p.a,b=p.b,mx=(a[0]+b[0])/2;return[bez(a[0],mx,mx,b[0],t),bez(a[1],a[1],b[1],b[1],t)];}
+    const t=(u-.5)*2,a=p.b,b=p.d,mx=(a[0]+b[0])/2;return[bez(a[0],mx,mx,b[0],t),bez(a[1],a[1],b[1],b[1],t)];}
+  function sp(a,b){const mx=(a[0]+b[0])/2;ctx.moveTo(a[0],a[1]);ctx.bezierCurveTo(mx,a[1],mx,b[1],b[0],b[1]);}
+  function pick(){let r=Math.random();for(const w of WTS){if((r-=w[1])<=0)return w[0];}return 1;}
+  function spawn(){const r=Math.random(),type=r<.3?'noise':r<.42?'pii':'sig';
+    if(mode===0){const p=G.paths[(Math.random()*G.paths.length)|0];P.push({m:0,path:p,u:0,dur:rand(2.6,3.4),type,a:1});}
+    else{const si=(Math.random()*SRC.length)|0;P.push({m:1,si,ph:0,u:0,type,a:1,dst:type==='pii'&&Math.random()<.5?0:pick(),kill:rand(.2,.6),x:0,y:0});}}
+  function step(dt){const s=dt/1000;mix=clamp(mix+(mode?1:-1)*s*1.8,0,1);
+    hub.style.opacity=mix;hub.style.visibility=mix<.02?'hidden':'visible';hub.style.transform='scale('+(0.92+.08*mix)+')';
+    acc+=s;const every=mode?.07:.09;while(acc>every){acc-=every;spawn();}
+    for(let i=pulses.length-1;i>=0;i--){pulses[i].t+=s/.9;if(pulses[i].t>=1)pulses.splice(i,1);}
+    if(pulses.length>40)pulses.splice(0,pulses.length-40);
+    const hb=G.hb;
+    for(let i=P.length-1;i>=0;i--){const p=P[i];
+      if(p.m!==mode){p.a-=s*3;if(p.a<=0){P.splice(i,1);continue;}}
+      if(p.m===0){p.u+=s/p.dur;if(p.u>=1){if(p.a>.5&&mode===0){pulses.push({path:p.path,t:0});tick(performance.now());}P.splice(i,1);continue;}const q=pathPt(p.path,p.u);p.x=q[0];p.y=q[1];}
+      else{
+        if(p.ph===0){p.u+=s/1.4;const u=Math.min(1,p.u),a=[G.sR+4,G.srcs[p.si].y],b=[hb.l+2,G.inY[p.si]],mx=(a[0]+b[0])/2;p.x=bez(a[0],mx,mx,b[0],u);p.y=bez(a[1],a[1],b[1],b[1],u);if(p.u>=1){p.ph=1;p.u=0;}}
+        else if(p.ph===1){p.u+=s/1.3;const u=Math.min(1,p.u);p.x=lerp(hb.l+2,hb.r-2,u);p.y=lerp(G.inY[p.si],G.outY[p.dst],easeInOut(clamp((u-.45)/.55,0,1)));
+          if(p.type==='noise'&&u>p.kill){p.a-=s*3.2;if(p.a<=0){P.splice(i,1);continue;}}
+          if(p.type==='pii'&&u>.4)p.masked=true;if(p.type!=='noise'&&u>.62)p.tag=true;if(p.u>=1){p.ph=2;p.u=0;}}
+        else{p.u+=s/1.4;const u=Math.min(1,p.u),d=G.dsts[p.dst],a=[hb.r-2,G.outY[p.dst]],b=[d.x-4,d.y],mx=(a[0]+b[0])/2;p.x=bez(a[0],mx,mx,b[0],u);p.y=bez(a[1],a[1],b[1],b[1],u);
+          if(p.u>=1){if(mode===1&&p.a>.5)tick(performance.now());P.splice(i,1);continue;}}
+      }}
+  }
+  function draw(now){ctx.clearRect(0,0,W,H);const hb=G.hb,ta=1-mix,wa=mix;
+    if(ta>.01){ctx.save();ctx.globalAlpha=ta;ctx.lineWidth=1.2;
+      G.paths.forEach(p=>{ctx.strokeStyle='rgba(29,29,31,.13)';ctx.beginPath();sp(p.a,p.b);sp(p.b,p.d);ctx.stroke();});
+      pulses.forEach(q=>{const k=1-q.t;ctx.strokeStyle='rgba(255,69,58,'+(.32*k)+')';ctx.lineWidth=2.4;ctx.beginPath();sp(q.path.a,q.path.b);sp(q.path.b,q.path.d);ctx.stroke();});
+      G.paths.forEach(p=>{ctx.fillStyle='#fff';ctx.strokeStyle=BOXC[p.style];ctx.lineWidth=1.6;if(p.style===1){ctx.beginPath();ctx.arc(p.b[0],p.b[1],5.5,0,6.283);}else roundRect(ctx,p.b[0]-6,p.b[1]-6,12,12,p.style?2:4);ctx.fill();ctx.stroke();});
+      ctx.restore();}
+    if(wa>.01){ctx.save();ctx.globalAlpha=wa;ctx.strokeStyle='rgba(29,29,31,.09)';ctx.lineWidth=1.2;
+      G.srcs.forEach((s,i)=>{ctx.beginPath();sp([G.sR+4,s.y],[hb.l+2,G.inY[i]]);ctx.stroke();});
+      G.dsts.forEach((d,i)=>{const a=[hb.r-2,G.outY[i]],b=[d.x-4,d.y];
+        ctx.globalAlpha=wa*.2;ctx.strokeStyle=d.c;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();sp(a,b);ctx.stroke();
+        ctx.globalAlpha=wa*.75;ctx.lineWidth=1.5;ctx.setLineDash([4,12]);ctx.lineDashOffset=-(now||0)*.03;ctx.stroke();ctx.setLineDash([]);});
+      ctx.restore();}
+    for(const p of P){ctx.globalAlpha=clamp(p.a,0,1);
+      if(p.type==='noise'){ctx.fillStyle='#B8B8BE';ctx.beginPath();ctx.arc(p.x,p.y,2.3,0,6.283);ctx.fill();continue;}
+      if(p.m===1&&p.masked){ctx.fillStyle='rgba(110,110,115,.85)';roundRect(ctx,p.x-3.4,p.y-3.4,6.8,6.8,2);ctx.fill();}
+      else{const col=p.type==='pii'?'#FF5A5F':(p.m===1&&p.ph===2?G.dsts[p.dst].c:'#00C9A7');
+        ctx.fillStyle=p.type==='pii'?'rgba(255,90,95,.2)':'rgba(0,201,167,.18)';ctx.beginPath();ctx.arc(p.x,p.y,5.5,0,6.283);ctx.fill();
+        ctx.fillStyle=col;ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,6.283);ctx.fill();}
+      if(p.tag){ctx.fillStyle='#7C38FF';roundRect(ctx,p.x+3,p.y-7.5,7,4,1.5);ctx.fill();}}
+    ctx.globalAlpha=1;}
+  function warm(sec){for(let i=0;i<sec*20;i++)step(50);}
+  const loop=now=>{if(!running)return;const dt=last?Math.min(64,now-last):16;last=now;if(!isReduced())step(dt);draw(now);raf=requestAnimationFrame(loop);};
+  function refit(){P=[];layout();warm(3);draw(0);}
+  try{layout();draw(0);}catch(e){}
+  if('ResizeObserver' in window)new ResizeObserver(()=>{if(!running)return;const r=root.getBoundingClientRect();if(r.width>0&&(Math.abs(r.width-W)>2||Math.abs(r.height-H)>2))refit();}).observe(root);
+  return{
+    start(){if(running)return;running=true;const go=()=>{if(!running)return;if(root.getBoundingClientRect().width<10){requestAnimationFrame(go);return;}refit();last=0;raf=requestAnimationFrame(loop);};go();},
+    stop(){running=false;cancelAnimationFrame(raf);},
+    setMode(m){mode=m;pulses=[];cost.classList.toggle('with',!!m);costL.textContent=ES.cost[m?1:0];if(isReduced()&&G){mix=m;P=[];warm(4);draw(0);}}
+  };
+}
+const esRoot=$('#estate'),esView=EstateView(esRoot);
+const esBtns=$$('[data-m]'),esCap=$('#es-cap'),esAutoBtn=$('#es-auto'),esBar=$('#es-timer');
+let esMode=0,esAutoOn=true,esTm=0,esActive=false;
+function esSet(k){esMode=k;esBtns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===k)));esView.setMode(k);esCap.querySelector('span').textContent=ES.captions[k];esCap.classList.toggle('with',!!k);
+  $('#chalHead').textContent=CHAL[k][0];const gEl=$('#chalGrid');gEl.className='chal-grid '+(k?'good':'bad');
+  gEl.innerHTML=CHAL[k][1].map((c,i)=>'<li style="animation-delay:'+(i*.07)+'s"><b>'+c[0]+'</b><span>'+c[1]+'</span></li>').join('');}
+function esSchedule(){clearTimeout(esTm);esBar.classList.remove('run');void esBar.offsetWidth;if(esAutoOn&&esActive){esBar.classList.add('run');esTm=setTimeout(()=>{if(!document.hidden&&esActive)esSet(esMode?0:1);esSchedule();},5000);}}
+function esAuto(on){esAutoOn=on;esAutoBtn.setAttribute('aria-pressed',String(on));esAutoBtn.textContent=on?'❚❚':'▶';const l=on?'Pause auto-play':'Resume auto-play';esAutoBtn.setAttribute('aria-label',l);esAutoBtn.title=l;esSchedule();}
+window.esAuto=esAuto;
+esBtns.forEach(b=>b.addEventListener('click',()=>{esSet(+b.dataset.m);esAuto(false);}));
+esAutoBtn.addEventListener('click',()=>esAuto(!esAutoOn));
+function esActivate(){esActive=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!esActive)return;esView.start();esView.setMode(esMode);esSchedule();}));}
+function esDeactivate(){esActive=false;esView.stop();clearTimeout(esTm);}
+esSet(0);
+/* ---- Section 9: Bindplane vs Cribl comparison ---- */
+(function(){
+const NS='http://www.w3.org/2000/svg',rowsG=document.getElementById('cmpRows'),pkG=document.getElementById('cmpPk'),cap=document.getElementById('cmpCap');
+if(!rowsG)return;
+const ROWS=[
+ ['Cribl Edge','Bindplane OTel Collector',1,'Collection at the source. The Bindplane collector runs on the host, built on OpenTelemetry, and handles collection and processing at the edge.'],
+ ['Cribl Stream','Gateway collectors',1,'Aggregation and processing. A gateway uses the same collector binary and runs behind a load balancer for high-throughput routing.'],
+ ['Cribl Leader','Bindplane Server (control plane)',1,'Central management. Bindplane Server manages configuration and fleet health over OpAMP and is not in the telemetry data path.'],
+ ['Cribl Lake','Grail + your object storage',0,'Complemented by Dynatrace. Grail provides managed retention, and Bindplane can also archive to S3, Azure Blob or GCS that you own.'],
+ ['Cribl Search','Dynatrace Grail search',0,'Complemented by Dynatrace. Bindplane focuses on the pipeline, and search and analytics happen in Grail.']];
+const Y=[92,160,228,296,350];
+ROWS.forEach((r,i)=>{const y=Y[i],g=document.createElementNS(NS,'g');g.setAttribute('class','cmp-row');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',r[0]+' compared with '+r[1]);
+ const col=r[2]?'#00A88C':'#1496FF';
+ g.innerHTML='<rect class="bx" x="40" y="'+(y-17)+'" width="200" height="34" rx="11" fill="#fff" stroke="#E5E5EA"/><text x="140" y="'+(y+5)+'" text-anchor="middle" font-size="12.5" font-weight="650" fill="#1D1D1F">'+r[0]+'</text>'+
+  '<path d="M240 '+y+' L660 '+y+'" fill="none" stroke="'+col+'" stroke-width="2" class="flow"'+(r[2]?'':' stroke-dasharray="3 6"')+' opacity=".75"/>'+
+  '<rect x="408" y="'+(y-11)+'" width="84" height="22" rx="11" fill="'+(r[2]?'#E3F7F2':'#EAF3FF')+'"/><text x="450" y="'+(y+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+(r[2]?'#047A65':'#0A6FD1')+'">'+(r[2]?'Equivalent':'Dynatrace')+'</text>'+
+  '<rect class="bx" x="660" y="'+(y-17)+'" width="200" height="34" rx="11" fill="'+(r[2]?'#fff':'#F5F9FF')+'" stroke="'+(r[2]?'#C9B6EA':'#9CCBFA')+'"/><text x="760" y="'+(y+5)+'" text-anchor="middle" font-size="12.5" font-weight="650" fill="'+(r[2]?'#1D1D1F':'#0A6FD1')+'">'+r[1]+'</text>';
+ const pick=()=>{rowsG.querySelectorAll('.cmp-row').forEach(e=>e.classList.toggle('on',e===g));cap.textContent=r[0]+' → '+r[1]+': '+r[3];};
+ g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});rowsG.appendChild(g);});
+/* packets: data flowing down each product's data path, plus across the mapping links */
+const K=[];
+function mk(id,d,r,fill,dur,off){const c=document.createElementNS(NS,'circle');c.setAttribute('r',r);c.setAttribute('fill',fill);c.setAttribute('opacity','0');pkG.appendChild(c);K.push({id,d,c,dur,off,len:0,p:null});}
+mk('cmpCl',null,4.5,'#8E8E93',3,0);mk('cmpCl',null,4.5,'#8E8E93',3,1.5);
+mk('cmpBl',null,4.5,'#8E4FBF',2.2,0);mk('cmpBl',null,4.5,'#8E4FBF',2.2,1.1);
+Y.forEach((y,i)=>mk(null,'M240 '+y+' L660 '+y,3.5,ROWS[i][2]?'#00A88C':'#1496FF',2.6,i*.45));
+let t=0,last=0;
+function ready(k){if(k.p)return true;let p;if(k.id)p=document.getElementById(k.id);else{p=document.createElementNS(NS,'path');p.setAttribute('d',k.d);p.setAttribute('fill','none');p.setAttribute('stroke','none');pkG.appendChild(p);}
+ try{const L=p.getTotalLength();if(!L)return false;k.p=p;k.len=L;return true;}catch(e){return false;}}
+function frame(now){const pg=document.getElementById('p-compare'),dt=last?Math.min(64,now-last)/1000:0;last=now;
+ if(pg&&!pg.hidden){const red=document.body.classList.contains('rm');if(!red)t+=dt;
+  K.forEach(k=>{if(!ready(k))return;const u=((t+k.off)%k.dur)/k.dur,pt=k.p.getPointAtLength(u*k.len);k.c.setAttribute('cx',pt.x.toFixed(1));k.c.setAttribute('cy',pt.y.toFixed(1));k.c.setAttribute('opacity',String(Math.min(1,Math.sin(Math.PI*u)*1.6)));});}
+ requestAnimationFrame(frame);}
+t=1;requestAnimationFrame(frame);
+/* collapsible: expand / collapse all */
+const blocks=[...document.querySelectorAll('#p-compare details.cmp-block')],btn=document.getElementById('cmpExpand');
+const sync=()=>{const all=blocks.every(b=>b.open);btn.textContent=all?'Collapse all':'Expand all';btn.setAttribute('aria-pressed',String(all));};
+btn.addEventListener('click',()=>{const open=!blocks.every(b=>b.open);blocks.forEach(b=>b.open=open);sync();});
+blocks.forEach(b=>b.addEventListener('toggle',sync));sync();
+window.addEventListener('beforeprint',()=>blocks.forEach(b=>b.open=true));
+document.querySelectorAll('#p-compare .cmp-grid').forEach(ul=>[...ul.children].forEach((li,i)=>li.style.setProperty('--i',i)));
+})();
+const pages=$$('section.page'),nav=$('#nav'),content=$('#content'),side=$('#side'),scrim=$('#scrim'),menuBtn=$('#menuBtn');let current='';let lastGroup='';
+pages.forEach((p,i)=>{const grp=p.dataset.group||'Bindplane';if(grp!==lastGroup){const h=document.createElement('div');h.className='ngroup';h.textContent=grp;nav.appendChild(h);lastGroup=grp;}const a=document.createElement('a');a.href='#'+p.id;a.dataset.t=p.id;const n=document.createElement('span');n.className='n';n.textContent=i+1;const label=document.createElement('span');label.textContent=p.dataset.title;a.append(n,label);a.addEventListener('click',e=>{e.preventDefault();go(p.id)});nav.appendChild(a)});
+function closeDrawer(){side.classList.remove('open');scrim.hidden=true;menuBtn.setAttribute('aria-expanded','false')}
+function go(id){const p=document.getElementById(id);if(!p||!p.classList.contains('page'))return;current=id;pages.forEach(x=>x.hidden=x!==p);$$('#nav a').forEach(a=>{a.classList.toggle('active',a.dataset.t===id);a.setAttribute('aria-current',a.dataset.t===id?'page':'false')});$('#tb-group').textContent='Bindplane';$('#tb-step').textContent='Section '+(pages.indexOf(p)+1)+' of '+pages.length+' · '+p.dataset.title;content.scrollTop=0;closeDrawer();if(id==='p-before')esActivate();else esDeactivate();try{history.replaceState(null,'','#'+id)}catch(e){}}
+menuBtn.addEventListener('click',()=>{const on=!side.classList.contains('open');side.classList.toggle('open',on);scrim.hidden=!on;menuBtn.setAttribute('aria-expanded',String(on))});scrim.addEventListener('click',closeDrawer);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});$('#printBtn').addEventListener('click',()=>window.print());
+$('#exportNotes').textContent='Documentation';$('#exportNotes').addEventListener('click',()=>go('p-documentation'));
+/* ---- Sources & destinations: most common integrations, then the wider catalog ---- */
+const commonDest=[
+ ['dtMark','Dynatrace','Logs, metrics and traces over OTLP and log ingest','obs','Observability'],
+ ['splMark','Splunk','SIEM and observability through HEC','sec','Security'],
+ ['crwdMark','CrowdStrike Falcon Next-Gen SIEM','Security analytics and threat detection','sec','Security'],
+ ['sentMark','Microsoft Sentinel','Cloud-native SIEM in Azure','sec','Security'],
+ ['awsMark','Amazon S3','Low-cost object storage and archive','sto','Storage'],
+ ['azMark','Azure Blob Storage','Object storage and archive in Azure','sto','Storage'],
+ ['gcpMark','Google Cloud Storage','Object storage and archive in Google Cloud','sto','Storage']];
+const commonSrc=[
+ ['LX','Linux','journald, /var/log files and host metrics'],
+ ['WN','Windows Event Log','Event channels and application logs'],
+ ['SY','Syslog and network devices','Firewalls, routers and appliances'],
+ ['k8sMark','Kubernetes','Container logs, cluster events and metrics'],
+ ['otelMark','OpenTelemetry (OTLP)','Applications already instrumented with OTel'],
+ ['awsMark','AWS','CloudWatch logs and S3 objects'],
+ ['azMark','Azure','Event Hub streams and Blob Storage'],
+ ['gcpMark','Google Cloud','Pub/Sub messages and Cloud Storage']];
+function intCard(c,i,isDest){const d=document.createElement('div');d.className='int-card'+(isDest?' '+c[3]:'');d.style.animationDelay=(i*.05)+'s';
+  const ic=document.createElement('div');ic.className='int-ic';
+  if(c[0].endsWith('Mark')){ic.innerHTML='<svg aria-hidden="true"><use href="#'+c[0]+'"/></svg>';}else{ic.classList.add('txt');ic.textContent=c[0];}
+  const b=document.createElement('b');b.textContent=c[1];const s=document.createElement('span');s.textContent=c[2];d.append(ic,b,s);
+  if(isDest){const t=document.createElement('em');t.className='int-tag';t.textContent=c[4];d.appendChild(t);}return d;}
+const cdHost=$('#commonDest');commonDest.forEach((c,i)=>cdHost.appendChild(intCard(c,i,true)));
+const more=document.createElement('button');more.type='button';more.className='int-card int-all';more.style.animationDelay=(commonDest.length*.05)+'s';
+more.innerHTML='<b class="n">40+</b><b>More destinations</b><span>Observability, security, analytics and streaming</span><em class="int-go">See all ↓</em>';
+more.addEventListener('click',()=>{const el=$('#moreDest');content.scrollTo({top:el.offsetTop-20,behavior:isReduced()?'auto':'smooth'});});cdHost.appendChild(more);
+const csHost=$('#commonSrc');commonSrc.forEach((c,i)=>csHost.appendChild(intCard(c,i,false)));
+const sources={Cloud:[['AWS S3','Object-based telemetry'],['Azure Blob Storage','Blob-based telemetry'],['Google Cloud Storage','Object collection']],Infrastructure:[['macOS','Host telemetry'],['VMware vCenter','Virtual infrastructure'],['File logs','Application and system files']],Containers:[['Kubernetes Cluster Events','Cluster events'],['Kubernetes Cluster Metrics','Cluster metrics'],['Kubelet Metrics','Node metrics'],['Prometheus','Metrics scraping']],Applications:[['Apache / NGINX','Web server telemetry'],['PostgreSQL / MySQL','Database monitoring'],['Redis / MongoDB','Data service telemetry'],['Custom applications','OTLP and structured logs'],['Network appliances','Syslog and supported receivers'],['Existing pipelines','Compatible OTel inputs']]};
+const dests={Observability:[['Datadog','Observability platform'],['New Relic','Observability platform'],['Grafana Cloud','Observability backend'],['Elasticsearch','Search and analytics']],Security:[['Google SecOps','Security operations'],['Palo Alto Networks','Security analytics'],['IBM QRadar','SIEM'],['Exabeam','Security analytics']],'Cloud & analytics':[['AWS CloudWatch','Cloud monitoring'],['Azure Monitor','Cloud monitoring'],['Google Cloud Logging','Cloud logging'],['Google Cloud Operations','Cloud monitoring'],['BigQuery','Analytics warehouse'],['Snowflake','Data platform'],['ClickHouse','Analytics database']],'Streaming & other':[['Kafka','Streaming'],['RabbitMQ','Message queue'],['OTLP endpoint','OpenTelemetry-compatible receiver'],['Custom HTTP endpoint','Configured exporter']]};
+function catalog(tabs,grid,data){Object.entries(data).forEach(([group,items],i)=>{const b=document.createElement('button');b.textContent=group;b.addEventListener('click',()=>{[...tabs.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');grid.replaceChildren();items.forEach(([name,desc])=>{const c=document.createElement('div');c.className='card integration';const icon=document.createElement('div');icon.className='icon';icon.textContent=name.slice(0,2).toUpperCase();const info=document.createElement('div');const h=document.createElement('h3');h.textContent=name;const sm=document.createElement('small');sm.textContent=desc;info.append(h,sm);c.append(icon,info);grid.appendChild(c)})});tabs.appendChild(b);if(i===0)b.click()})}
+catalog($('#destTabs'),$('#destGrid'),dests);catalog($('#sourceTabs'),$('#sourceGrid'),sources);
+const processors=[['Filter','Drop records that do not meet retention or operational requirements.'],['Parse & transform','Extract fields, rename attributes and normalize formats.'],['Redact','Mask or remove PII, secrets and other sensitive fields.'],['Enrich','Attach ownership, environment and resource context.'],['Sample','Reduce selected high-volume telemetry while retaining a representative subset.'],['Route & fan out','Direct data to different downstream systems.'],['Batch & buffer','Improve delivery efficiency with supported queues and batching.'],['Connect signals','Use connectors for routing or signal-to-metric patterns.'],['Reuse configurations','Standardize processors across teams and fleets.']];processors.forEach(([name,desc])=>{const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent=desc;c.append(h,p);$('#processorGrid').appendChild(c)});
+function buttons(host,items,output){items.forEach(s=>{const b=document.createElement('button');b.textContent=s[0];b.addEventListener('click',()=>{[...host.children].forEach(x=>x.classList.remove('active'));b.classList.add('active');output.textContent=s[0]+': '+s[1]});host.appendChild(b)});host.firstChild.click()}
+buttons($('#routeButtons'),[['Security','Authentication and threat events → SIEM; selected copies → storage.'],['Operations','Application errors and traces → observability platform.'],['Archive','Selected lower-priority telemetry → object storage.'],['Multi-destination','Critical events → observability and security destinations.']],$('#routeDetail'));
+function calc(){const read=(id,max)=>{const n=Number($('#'+id).value);return Number.isFinite(n)?Math.max(0,Math.min(max,n)):0};const base=read('base',1e8),pct=read('pct',100),price=read('price',1e5);const after=base*(1-pct/100),annual=base*pct/100*price*365;$('#calc').textContent=`${after.toLocaleString(undefined,{maximumFractionDigits:1})} GB/day after processing · $${annual.toLocaleString(undefined,{maximumFractionDigits:0})}/year illustrative avoided ingest`};['base','pct','price'].forEach(id=>$('#'+id).addEventListener('input',calc));calc();
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)setRM(true);
+const legacy={'p-source-integrations':'p-integrations','p-destination-integrations':'p-integrations'};
+let h=location.hash.slice(1);h=legacy[h]||h;go(document.getElementById(h)?.classList.contains('page')?h:'p-what');
+})();</script></body>
+</html>
